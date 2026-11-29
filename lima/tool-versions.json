@@ -571,7 +571,7 @@
       }
     },
     "ruff": {
-      "version": "0.17.5",
+      "version": "0.17.6",
       "datasource": "pypi",
       "depName": "ruff",
       "integrity": "version-only",
@@ -591,7 +591,7 @@
       }
     },
     "renovatebot_hooks": {
-      "version": "44.251.0",
+      "version": "44.253.3",
       "datasource": "github-tags",
       "depName": "renovatebot/pre-commit-hooks",
       "integrity": "version-only",
