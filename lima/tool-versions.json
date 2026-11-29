@@ -241,21 +241,21 @@
       }
     },
     "limactl": {
-      "version": "2.2.1",
+      "version": "2.3.0",
       "datasource": "github-releases",
       "depName": "lima-vm/lima",
       "integrity": "sha256",
       "artifacts": {
         "amd64": {
-          "version": "v2.2.1",
-          "sha256": "b391ac7fcac2b2a5a1628107756463188ded4d18d3104a40a66a8bb6fec01bcb",
+          "version": "v2.3.0",
+          "sha256": "cc8ba97f1c801b899f7c9eda9919dfc4ce4fa2c140c53e5add15aa2d0a1936f9",
           "depName": "lima-vm/lima-amd64",
           "packageName": "lima-vm/lima",
           "datasource": "github-release-attachments"
         },
         "arm64": {
-          "version": "v2.2.1",
-          "sha256": "fbcf4d127936666aa2cf6013b663c250431f2a59394757b404070f8d6a160e10",
+          "version": "v2.3.0",
+          "sha256": "7e295d243d9b9439fa05628500daff4371a6861cc7e995ac4af4a0781f736cc6",
           "depName": "lima-vm/lima-arm64",
           "packageName": "lima-vm/lima",
           "datasource": "github-release-attachments"
