@@ -50,21 +50,21 @@
       }
     },
     "golangci_lint": {
-      "version": "2.14.0",
+      "version": "2.15.0",
       "datasource": "github-releases",
       "depName": "golangci/golangci-lint",
       "integrity": "sha256",
       "artifacts": {
         "amd64": {
-          "version": "v2.14.0",
-          "sha256": "ab90aeb7b066f92a33415b638a50fe5344bbb75a0d32ad30cc248d88f81032ab",
+          "version": "v2.15.0",
+          "sha256": "9b7fe6a6bf6334b98decf8d86b11415ea7889afdabdd1959fdce23af2a9ebcea",
           "depName": "golangci/golangci-lint-amd64",
           "packageName": "golangci/golangci-lint",
           "datasource": "github-release-attachments"
         },
         "arm64": {
-          "version": "v2.14.0",
-          "sha256": "ee7ec5f3453d15ddf106fae5a4d6c71737712348a979d1fe9cd52ec7ea299bae",
+          "version": "v2.15.0",
+          "sha256": "b4d8f17068b35ee6060cc2f69a16fb48740d706fbba81661c318649c114a6998",
           "depName": "golangci/golangci-lint-arm64",
           "packageName": "golangci/golangci-lint",
           "datasource": "github-release-attachments"
