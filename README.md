@@ -101,7 +101,12 @@ tool by manifest or hyphenated name, and `--json` prints machine-readable
 records. `devbox-go --doctor` shows a Go project's selected toolchain.
 
 The VM-owned agent capability catalog is staged at
-`~/.agents/skills/devbox-tools/SKILL.md` inside the guest. Immediately before
+`~/.agents/skills/devbox-tools/SKILL.md` inside the guest. A local Miro
+guidance skill is staged at `~/.agents/skills/miro/SKILL.md`. A fresh
+session on a new or recreated VM discovers it automatically. The skill
+documents board-URL, read-only, write-safety, and frame-scoping rules for
+Miro MCP work. See the
+[Miro MCP guide](lima/README.md#miro-mcp-with-oauth). Immediately before
 launch, the VM generates an in-memory OpenCode overlay with baseline
 permissions, an always-on Miro MCP server, and the optional credential-gated
 integrations. It does not generate provider or model settings. EnMaaS and

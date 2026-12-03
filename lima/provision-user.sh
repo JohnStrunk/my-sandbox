@@ -261,12 +261,18 @@ ln -sfn "$TOOL_BUILDER_HOME/.local/bin/semble-bin" \
 ln -sfn "$TOOL_BUILDER_HOME/.local/bin/rustup" "$HOME/.cargo/bin/rustup"
 
 # VM-owned skills are staged after the host mount and win at their own names.
-skill_src="$DEVBOX_REPO/lima/agent-skills/devbox-tools"
-skill_dst="$HOME/.agents/skills/devbox-tools"
-if [[ -d "$skill_src" ]] && tree_differs "$skill_src" "$skill_dst"; then
-  rm -rf -- "$skill_dst"
-  cp -R "$skill_src" "$skill_dst"
-fi
+for skill in devbox-tools miro; do
+  skill_src="$DEVBOX_REPO/lima/agent-skills/$skill"
+  skill_dst="$HOME/.agents/skills/$skill"
+  if [[ ! -d "$skill_src" ]]; then
+    echo "devbox: VM-owned skill source is missing: $skill_src" >&2
+    exit 1
+  fi
+  if tree_differs "$skill_src" "$skill_dst"; then
+    rm -rf -- "$skill_dst"
+    cp -R "$skill_src" "$skill_dst"
+  fi
+done
 
 AST_GREP_SKILL_INTEGRITY="$(manifest_agent_skill ast_grep integrity)" || {
   echo "devbox: missing ast-grep agent-skill integrity policy" >&2

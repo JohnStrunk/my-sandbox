@@ -367,6 +367,30 @@ Use Miro Board history to recover deleted items:
 See [Miro MCP OAuth credential](mount-policy.md#miro-mcp-oauth-credential-558)
 for details.
 
+#### The staged `miro` skill
+
+`provision-user.sh` stages a small local skill at
+`~/.agents/skills/miro/SKILL.md` after the host mount. It is not a copy of
+the upstream miroapp/miro-ai skills. The skill covers:
+
+- Run `user_who_am_i` first. Prefer read operations by default.
+- A full board URL (or a `?moveToWidget=<id>` scoped URL) for every prompt.
+  The agent must not guess a board ID or URL.
+- Frame scoping for boards with more than a few hundred widgets.
+- Write safety. Writes go to a scratch board or a board the user approved.
+  Board history is the recovery path.
+- `canvas_update_from_svg` deletes items that the new document does not
+  contain. Treat it as destructive.
+- One team per connection, the daily caps, and the 2026 tool renames.
+- Sign-in with `opencode mcp auth miro` and credential removal with
+  `opencode mcp logout miro`.
+- RH-Restricted (+PII) data handling and the web-UI fallback.
+
+A fresh session on a new or recreated VM discovers the skill
+automatically. Existing VMs must use `devbox --recreate` to adopt this
+change. A normal restart keeps the create-time provisioner. Recreation
+loses VM-local state.
+
 ### Toggle managed OpenCode debug logging
 
 Use the top-level `devbox` flags before the command to change the persistent
@@ -1311,8 +1335,9 @@ passes, verify from inside the VM (opened with
       repository/signing-key policy, and rootful API health; `docker version`
       reports the client and server, and the smoke passes while Podman's
       service/socket are stopped.
-- [ ] `~/.agents/skills/devbox-tools/SKILL.md` and the ast-grep skills are
-      present; VM-owned files take precedence at those skill names.
+- [ ] `~/.agents/skills/devbox-tools/SKILL.md`, the `miro` skill, and the
+      ast-grep skills are present; VM-owned files take precedence at those
+      skill names.
 - [ ] `HF_HOME` and `SEMBLE_CACHE_LOCATION` point under the VM-local cache,
       and Playwright's bundled Chromium launches without another download.
 - [ ] Updating a tool version in the shared manifest and restarting the VM

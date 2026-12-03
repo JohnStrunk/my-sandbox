@@ -225,6 +225,7 @@ def test_host_agent_skills_are_read_only_and_overlayed_in_guest(repo_root: Path)
     assert 'if [[ -L "$HOME/.agents" ]]; then' in user_script
     assert 'host_agents="$HOME/.host-config/agents"' in user_script
     assert "devbox-tools" in user_script
+    assert "for skill in devbox-tools miro; do" in user_script
     assert 'ln -s "$source" "$destination"' in user_script
 
 
@@ -474,6 +475,7 @@ def test_envtest_asset_store_is_not_provisioned_required_or_documented(
         "lima/README.md",
         "lima/mount-policy.md",
         "lima/agent-skills/devbox-tools/SKILL.md",
+        "lima/agent-skills/miro/SKILL.md",
     ):
         documentation = (repo_root / relative_path).read_text()
         for reference in envtest_references:

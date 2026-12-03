@@ -896,25 +896,32 @@ def test_minikube_agent_guidance_is_staged(devbox_vm: LimaVM):
 @pytest.mark.vm
 def test_miro_mcp_agent_guidance_is_staged(devbox_vm: LimaVM):
     if devbox_vm.name is None and os.environ.get("MY_SANDBOX_VM_TEST_FRESH") != "1":
-        source = Path(devbox_vm.repo_path) / "lima/agent-skills/devbox-tools/SKILL.md"
-        active = Path(devbox_vm.guest_home) / ".agents/skills/devbox-tools/SKILL.md"
+        source = Path(devbox_vm.repo_path) / "lima/agent-skills/miro/SKILL.md"
+        active = Path(devbox_vm.guest_home) / ".agents/skills/miro/SKILL.md"
         if not active.is_file() or active.read_bytes() != source.read_bytes():
             pytest.skip("the existing guest has stale staged skills")
 
-    skill_path = f"{devbox_vm.guest_home}/.agents/skills/devbox-tools/SKILL.md"
+    skill_path = f"{devbox_vm.guest_home}/.agents/skills/miro/SKILL.md"
     command = r"""
 set -euo pipefail
 skill="$1"
-grep -F -q '### Miro MCP' "$skill"
-grep -F -q 'opencode mcp auth miro' "$skill"
+grep -F -q 'full board URL' "$skill"
+grep -F -q '?moveToWidget=' "$skill"
+grep -F -q 'Frame scoping' "$skill"
+grep -F -q 'more than a few hundred widgets' "$skill"
+grep -F -q 'Do not fetch the whole board first' "$skill"
+grep -F -q '## Write safety' "$skill"
 grep -F -q 'canvas_update_from_svg' "$skill"
+grep -F -q 'data-miro-id' "$skill"
+grep -F -q 'deletes items that the new document does not contain' "$skill"
 """
     result = devbox_vm.run(
         ["bash", "-ceu", command, "miro-mcp-guidance", skill_path], timeout=60
     )
 
     assert result.returncode == 0, (
-        "The staged devbox-tools skill does not expose Miro guidance.\n"
+        "The staged miro skill does not expose the board-URL, frame-scoping, "
+        f"write-safety, and canvas_update_from_svg guidance.\n"
         f"stdout: {result.stdout}\nstderr: {result.stderr}"
     )
 

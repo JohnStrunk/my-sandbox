@@ -238,6 +238,8 @@ test -d "$PLAYWRIGHT_BROWSERS_PATH" \
 test -d "$HF_HOME" || fail "Semble HF_HOME is not VM-local"
 test -r "$HOME/.agents/skills/devbox-tools/SKILL.md" \
   || fail "VM-owned devbox-tools skill is not staged"
+test -r "$HOME/.agents/skills/miro/SKILL.md" \
+  || fail "VM-owned miro skill is not staged"
 test -r "$HOME/.agents/skills/ast-grep/SKILL.md" \
   || fail "ast-grep skill is not staged"
 test -r "$HOME/.agents/skills/ast-grep-outline/SKILL.md" \
