@@ -20,6 +20,10 @@ LIMA_DIR = "lima"
 # lima/README.md cites it by name.
 SESSION_DATA_POLICY_HEADING = "Session-data sharing policy (#287)"
 
+# Section heading of the #558 Miro MCP OAuth credential policy in
+# lima/mount-policy.md; the mount decision matrix cites it by name.
+MIRO_CREDENTIAL_HEADING = "Miro MCP OAuth credential (#558)"
+
 # Public Docker Release key ID (fingerprint suffix), not a secret.
 DOCKER_RPM_KEY_ID = "c52feb6b621e9f35"  # pragma: allowlist secret
 
@@ -918,6 +922,53 @@ def test_mount_policy_decides_shared_session_data_policy(repo_root: Path):
 
 
 @pytest.mark.unit
+def test_mount_policy_documents_miro_credential_boundary(repo_root: Path):
+    policy = (repo_root / "lima" / "mount-policy.md").read_text()
+    heading = f"## {MIRO_CREDENTIAL_HEADING}"
+    assert heading in policy, f"missing policy section {heading!r}"
+    section = " ".join(policy.split(heading, 1)[1].split("\n## ", 1)[0].split())
+
+    # The credential lives in the shared session database.
+    assert "`~/.local/share/opencode/opencode.db`" in section
+    assert "table `credential`" in section
+    assert "label `miro`" in section
+    # The directory is host-visible through the shared mount.
+    assert "`~/.host-config/local/share/opencode`" in section
+    assert "writable, 9p, host-to-L1 mount" in section
+    assert "host-readable" in section
+    # The grant scope and data classification stay recorded.
+    assert "`canvas_update_from_svg`" in section
+    assert "delete widgets" in section
+    assert "RH-Restricted (+PII)" in section
+    # The deletion steps name logout, revocation, and backup copies.
+    assert "`opencode mcp logout miro`" in section
+    assert "revoke" in section
+    # Board history is the recovery path, with its limits.
+    assert "`Board history`" in section
+    assert "Activity" in section
+    assert "Versions" in section
+    assert "1000 deleted objects" in section
+    assert "30 minutes" in section
+    # The rejected alternatives stay recorded.
+    assert "`XDG_DATA_HOME`" in section
+    assert "`OPENCODE_DB`" in section
+    assert "`mcp-auth.json`" in section
+    # Nested VMs never receive the credential.
+    assert "an L2 never receives" in section
+    assert "`miro-credential-status.sh --require-absent`" in section
+    # The host copy outlives VM recreation.
+    assert "survives `devbox --stop` and `devbox --recreate`" in section
+    # The mount decision matrix row for the directory cites this section.
+    matrix_rows = [
+        line
+        for line in policy.splitlines()
+        if line.startswith("| `~/.local/share/opencode` |")
+    ]
+    assert len(matrix_rows) == 1, f"expected one matrix row, got {matrix_rows!r}"
+    assert f'"{MIRO_CREDENTIAL_HEADING}"' in matrix_rows[0]
+
+
+@pytest.mark.unit
 def test_lima_readme_and_template_state_the_session_data_single_writer_rule(
     repo_root: Path,
 ):
@@ -1808,3 +1859,108 @@ def test_red_hat_internal_ca_trust_is_provisioned_for_guest_tools(repo_root: Pat
     ):
         certificate = repo_root / "lima" / "certs" / name
         assert "-----BEGIN CERTIFICATE-----" in certificate.read_text()
+
+
+@pytest.mark.unit
+def test_probe_requires_an_l2_credential_free_opencode_data_directory(
+    repo_root: Path,
+):
+    probe = _script(repo_root, "probe-readiness.sh")
+    embedded = _template(repo_root)["probes"][0]["script"]
+
+    # Lima embeds the probe inline. Both copies must carry the guard.
+    for label, text in (("probe-readiness.sh", probe), ("embedded probe", embedded)):
+        assert '!= "L1"' in text, label
+        assert "${PARAM_RepoPath:-}/lima/miro-credential-status.sh" in text, label
+        assert '"$status_script" --require-absent' in text, label
+        assert "L2 VM must not receive OpenCode credentials" in text, label
+        # The guard must run after the shared-mount verification loop, so the
+        # data mount is known live before its contents are inspected.
+        loop_start = text.index("for rel in")
+        loop_end = text.index("\ndone\n", loop_start)
+        guard = text.index('"$status_script" --require-absent')
+        assert guard > loop_end, label
+
+
+@pytest.mark.unit
+def test_readiness_guard_blocks_l2_without_credentials(repo_root: Path, tmp_path: Path):
+    probe = _script(repo_root, "probe-readiness.sh")
+    start = probe.index('if [[ "$(cat -- "$VM_LEVEL_FILE")" != "L1" ]]; then')
+    end = probe.index("\nfi\n", start) + len("\nfi\n")
+    guard = probe[start:end]
+
+    def run_guard(case: str, level: str, script_exit: int | None):
+        case_dir = tmp_path / case
+        case_dir.mkdir()
+        vm_level = case_dir / "vm-level"
+        vm_level.write_text(f"{level}\n")
+        repo = case_dir / "repo"
+        marker = case_dir / "status-script-called"
+        if script_exit is not None:
+            status_script = repo / "lima" / "miro-credential-status.sh"
+            status_script.parent.mkdir(parents=True)
+            status_script.write_text(
+                f'#!/bin/bash\ntouch "{marker}"\nexit {script_exit}\n'
+            )
+            status_script.chmod(0o755)
+        harness = case_dir / "harness.sh"
+        harness.write_text(
+            "#!/bin/bash\n"
+            'fail() { echo "devbox readiness: $*" >&2; exit 1; }\n'
+            f'VM_LEVEL_FILE="{vm_level}"\n'
+            f'PARAM_RepoPath="{repo}"\n'
+            f"{guard}\n"
+            "exit 0\n"
+        )
+        result = subprocess.run(
+            ["bash", str(harness)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return result, repo, marker
+
+    l1_result, _, l1_marker = run_guard("l1", "L1", 0)
+    assert l1_result.returncode == 0
+    assert not l1_marker.exists()
+
+    l2_ok_result, _, l2_ok_marker = run_guard("l2-ok", "L2", 0)
+    assert l2_ok_result.returncode == 0
+    assert l2_ok_marker.exists()
+
+    l2_fail_result, _, _ = run_guard("l2-fail", "L2", 1)
+    assert l2_fail_result.returncode == 1
+    assert "L2 VM must not receive OpenCode credentials" in l2_fail_result.stderr
+
+    l2_missing_result, missing_repo, _ = run_guard("l2-missing", "L2", None)
+    assert l2_missing_result.returncode == 1
+    assert "cannot run" in l2_missing_result.stderr
+    assert str(missing_repo / "lima" / "miro-credential-status.sh") in (
+        l2_missing_result.stderr
+    )
+
+
+@pytest.mark.unit
+def test_verify_script_orders_stop_before_recreate_and_never_selects_values(
+    repo_root: Path,
+):
+    script = (
+        repo_root / "scripts" / "verify-miro-credential-persistence.sh"
+    ).read_text()
+
+    assert script.index('"$repo_root/devbox" --stop') < script.index(
+        "\nrun_recreate_probe\n"
+    )
+    probe_fn = _shell_function(script, "run_probe")
+    recreate_fn = _shell_function(script, "run_recreate_probe")
+    assert "--recreate bash -lc" in probe_fn + recreate_fn
+    assert "SELECT value" not in script
+    assert "select value" not in script
+    assert "SELECT *" not in script
+    assert "select *" not in script
+    assert ".value" not in script
+    assert "miro-credential-status.sh" in script
+    assert "user_who_am_i" in script
+    # The script refuses to run inside a managed guest.
+    assert "/etc/devbox/vm-level" in script
+    assert "host-side" in script

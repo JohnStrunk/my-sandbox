@@ -309,6 +309,15 @@ Accepted risks for always-on Miro MCP:
 - OpenCode stores the OAuth credential in the host-visible
   `~/.local/share/opencode/opencode.db` database.
 
+OpenCode v2 stores the Miro access and refresh tokens in table `credential`
+of `~/.local/share/opencode/opencode.db`. Because that directory is a host
+mount, the token is host-readable. The database file mode is `0600`, so any
+container or VM that mounts it with file-owner or root access can read the
+token. The directory is outside the VM lifecycle, so the database persists
+across `devbox --stop` and `devbox --recreate`. See
+[Miro MCP OAuth credential](mount-policy.md#miro-mcp-oauth-credential-558)
+for the storage decision and trade-off.
+
 Run authentication, sessions, and logout only inside the VM. Never run
 OpenCode against the shared database from the host or with `--standalone`.
 
@@ -331,6 +340,8 @@ OpenCode against the shared database from the host or with `--standalone`.
    and delete a test item on a scratch board to confirm write access.
 5. When you no longer need access, run `opencode mcp logout miro` inside the VM
    to remove the stored credential from `~/.local/share/opencode/opencode.db`.
+   Then revoke the app in your Miro account settings. Database copies and
+   backups keep the token, so delete them when full removal is necessary.
 
 Note on rollback: `opencode mcp logout miro` removes only the stored
 credential. The overlay keeps the server enabled. After the next sign-in, the
@@ -339,6 +350,22 @@ devbox release without this overlay entry or revert the overlay change.
 
 See [issue 556 walkthrough](../docs/issue-556-miro-mcp-oauth-walkthrough.md) for
 the trial evidence.
+
+#### Miro board history
+
+Use Miro Board history to recover deleted items:
+
+- **Activity:** Open the board sidebar, open Board history, and open Activity.
+  Click Restore on the deleted object. Board editors can use Activity, not
+  visitors. It covers items deleted in the current session, items deleted
+  within 30 minutes after a session ends, and otherwise the last 1000 deleted
+  objects. Miro keeps Activity history for 90 days.
+- **Versions:** Open the board menu and select Board > History > Versions.
+  Select a version, and restore it as a separate board. Only paid teams can
+  use Versions, not free teams. Miro keeps Versions for 90 days.
+
+See [Miro MCP OAuth credential](mount-policy.md#miro-mcp-oauth-credential-558)
+for details.
 
 ### Toggle managed OpenCode debug logging
 
@@ -858,7 +885,7 @@ checkout-relative `knowledge-base/` symlink.
 | `~/kb` | 9p, RW (virtiofs blocked: #317 gid mapping) | Mounted at `~/.host-config/kb`; a same-path alias preserves absolute worktree pointers |
 | Host `~/.agents` → guest `~/.host-config/agents` | 9p, RO | Root-owned parent grants traversal only to guest UID; VM-owned skills win in guest-local `~/.agents` |
 | `~/.config/opencode` | 9p, RW (virtiofs blocked: #317 gid mapping) | Mounted under `~/.host-config/config/opencode`, linked into guest config |
-| `~/.local/share/opencode` | 9p, RW (virtiofs blocked: #317 gid mapping) | Mounted under `~/.host-config/local/share/opencode`; the L1 service is the single writer, and the host must not write it (convention, not enforced by the mount; manual log removal is the only host write). See "Session-data sharing policy (#287)" in `mount-policy.md` |
+| `~/.local/share/opencode` | 9p, RW (virtiofs blocked: #317 gid mapping) | Mounted under `~/.host-config/local/share/opencode`; the L1 service is the single writer, and the host must not write it (convention, not enforced by the mount; manual log removal is the only host write). See "Session-data sharing policy (#287)" and "Miro MCP OAuth credential (#558)" in `mount-policy.md` |
 | Host `~/.local/state/opencode` | 9p, RO | Trusted L1 can read the source; only allowlisted preferences/history are copied. Registrations, locks, temp files, symlinks, and unknown files are not imported |
 | Host `~/.local/state/devbox-opencode` → guest `~/.local/state/opencode` | 9p, RW | Dedicated L1 state, mode `0700`; preserves model favorites, TUI settings/history, and the L1 service registration across recreation without sharing the host's active registration |
 | `~/.config/gh` | 9p, RW (virtiofs blocked: #317 gid mapping) | Host credentials, protected from package builder |

@@ -114,7 +114,7 @@ into the runtime overlay.
 | GitHub | Authenticated `gh` CLI; it is the canonical GitHub interface. |
 | CodeRabbit CLI | `coderabbit`/`cr` local reviews; host `~/.coderabbit` config is available only in the trusted L1. |
 | Semble | Local CLI/MCP and a VM-local model/index cache. |
-| Miro | Always enabled. Uses OAuth with a one-time in-VM `opencode mcp auth miro` sign-in. After authentication, every session loads the Miro tool definitions, and the granted token can write to and delete board items. See the [Miro MCP guide](lima/README.md#miro-mcp-with-oauth). |
+| Miro | Always enabled. Uses OAuth with a one-time in-VM `opencode mcp auth miro` sign-in. After authentication, every session loads the Miro tool definitions, and the granted token can write to and delete board items. OpenCode stores the token in the host-readable OpenCode database, and the OpenCode database persists across VM restarts. See the [Miro MCP guide](lima/README.md#miro-mcp-with-oauth). |
 | Context7 | `CONTEXT7_API_KEY`. |
 | Tavily search | `TAVILY_API_KEY`, through OpenCode's built-in web search. |
 | The Source | `IGLOO_MCP_*` credentials; VM trusts the internal CA roots. |

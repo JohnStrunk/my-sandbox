@@ -15,7 +15,7 @@ state. **Neither policy mounts all of `$HOME`.**
 | `~/kb` | `~/.host-config/kb`, RW; `~/kb` and the `KbPath` absolute alias point to it | Keep. `kbase.py` and notes are updated from the VM, and KB worktree `.git` pointers use the host absolute path. The canonical shell/file-search path is `~/kb`; the repository does not provide a `knowledge-base/` symlink. Readiness checks the alias and a readable `kbase.py`. | The real L1 KB is not mounted; full-provisioning smokes may mount only the task-local sentinel described below. |
 | `~/.agents` | `~/.host-config/agents`, RO | Keep. Host skills are inputs to the guest-local skill overlay. The package-builder account cannot traverse `.host-config`. | Not mounted; L2 tests use only explicitly staged test inputs. |
 | `~/.config/opencode` | `~/.host-config/config/opencode`, RW | Keep. Contains shared OpenCode configuration, provider authentication, agents, commands, plugins, and settings. | Not mounted. No host provider/config secrets in test VMs. |
-| `~/.local/share/opencode` | `~/.host-config/local/share/opencode`, RW | Keep. Contains the session database and snapshots used for host-visible session history and CodeBurn usage metrics. The L1 service is the single writer; the host is read-only at all times (convention, not enforced by the mount). See "Session-data sharing policy (#287)" below. | Real L1 data is not mounted. Ordinary L2 tests keep data on the VM-local disk; full-provisioning smokes use a disposable temporary source. |
+| `~/.local/share/opencode` | `~/.host-config/local/share/opencode`, RW | Keep. Contains the session database and snapshots used for host-visible session history and CodeBurn usage metrics, and it also holds MCP OAuth credentials. The L1 service is the single writer, and the host is read-only at all times (convention, not enforced by the mount). See "Session-data sharing policy (#287)" and "Miro MCP OAuth credential (#558)" below. | Real L1 data is not mounted. Ordinary L2 tests keep data on the VM-local disk; full-provisioning smokes use a disposable temporary source. |
 | `~/.local/state/opencode` | `~/.host-config/local/state/opencode-seed`, RO | Keep only as a one-time import source for existing host preferences/history. The trusted L1 user can read the source, including its service registration; only the explicit preference/history allowlist is copied, so registrations, locks, temp files, symlinks, and unrecognized future files are not imported. | Real L1 state is not mounted; a full-provisioning smoke uses only a disposable temporary seed source. |
 | `~/.local/state/devbox-opencode` | `~/.host-config/local/state/devbox-opencode`, RW, mode `0700` | Keep. This dedicated host-backed directory is the L1's persistent `~/.local/state/opencode` target. It preserves L1 model favorites, TUI settings, prompt history, and its own service registration across VM recreation without sharing the host's default registration. The one-time host seed does not continuously sync back to the host default state directory. | Real L1 state is not mounted. Ordinary L2s keep independent VM-local state; a full-provisioning smoke uses disposable temporary state. The recursive test starts two actual OpenCode services concurrently and checks that both registrations remain stable. |
 | `~/.config/gh` | `~/.host-config/config/gh`, RW | Keep. Authenticated `gh` is the canonical GitHub interface inside the VM. | Not mounted. |
@@ -82,6 +82,79 @@ directory remains the shared location for OpenCode sessions. The dedicated
 `~/.local/state/devbox-opencode` directory persists across `devbox --recreate`,
 `devbox --delete`, and manual Lima recreation; remove that exact directory only
 when intentionally clearing the L1's persisted OpenCode preferences/history.
+
+## Miro MCP OAuth credential (#558)
+
+OpenCode v2 stores MCP OAuth credentials in
+`~/.local/share/opencode/opencode.db` in table `credential`. The Miro row uses
+label `miro` and an integration ID of the form `mcp_<hex>`. Its `value` column
+holds an access token and a refresh token. No repository file, log, issue, or
+document records those token values.
+
+This database is on a writable, 9p, host-to-L1 mount. Host
+`~/.local/share/opencode` maps to `~/.host-config/local/share/opencode` in the
+guest. Guest `~/.local/share/opencode` is a symlink to
+`~/.host-config/local/share/opencode`. Because the directory is on the host,
+the credential is host-readable. The database file mode is `0600`, so another
+host user or container that mounts the directory needs file-owner or root
+access. The host user and containers running as that owner or root can read
+the tokens.
+
+The storage decision is to **keep** the OpenCode data directory. The rejected
+alternatives fail for these reasons:
+
+- `XDG_DATA_HOME` moves the whole data directory, which also moves sessions and
+  breaks the #287 mount contract.
+- `OPENCODE_DB` changes only the database file name. The file stays in the same
+  host-visible directory.
+- OpenCode v2 has no per-credential path, and the v1 `mcp-auth.json` file is
+  unused.
+- A mode `0700` isolated location needs a different data directory, which has
+  the same session and mount cost.
+
+The policy accepts this exposure for the host user and any container or VM that
+mounts `~/.local/share/opencode`. Run Miro authentication, sessions, and logout
+only inside the L1 VM. Keep the host read-only as required by the #287 policy.
+
+The Miro grant includes `boards:write`. The token can write to and delete board
+items, and `canvas_update_from_svg` can delete widgets. Red Hat classifies Miro
+as RH-Restricted (+PII).
+
+Because the host directory is outside the VM lifecycle, the database
+survives `devbox --stop` and `devbox --recreate`. On 2026-12-03, inspection on
+OpenCode v2.4.1 found 0 rows in table `credential`. The token-level persistence
+test is pending because sign-in needs a host browser, and stop or recreate ends
+an active guest session. Run `lima/miro-credential-status.sh` inside the VM to
+print row counts. Follow `scripts/verify-miro-credential-persistence.sh` on the
+host to run the persistence check. See
+`docs/issue-558-miro-credential-persistence-walkthrough.md` for the procedure
+and evidence record.
+
+To delete the credential, follow these steps:
+
+1. Run `opencode mcp logout miro` inside the VM to delete the row from the live
+   database.
+2. Open your Miro account settings and revoke the app.
+3. Copies and backups of `opencode.db` keep the token. Delete those copies when
+   full deletion is necessary.
+
+`Board history` is the recovery path for an accidental deletion:
+
+- **Activity:** Open the board sidebar. Open Board history. Open Activity.
+  Click Restore on the deleted object. Board editors can use Activity, not
+  visitors. Activity covers items deleted in the current session, items deleted
+  within 30 minutes after a session ends, and otherwise the last 1000 deleted
+  objects. Miro keeps Activity history for 90 days.
+- **Versions:** Open the board menu. Select Board > History > Versions. Select a
+  version, and restore it as a separate board. Only paid teams can use
+  Versions, not free teams. Miro keeps Versions for 90 days.
+
+For nested VMs, an L2 never receives the L1 data directory or its credentials.
+Full-provisioning smokes use a task-local, credential-free source. Readiness
+(`lima/probe-readiness.sh`) fails if any credential row appears in a non-L1 VM
+(`miro-credential-status.sh --require-absent`). `--require-absent` exits with
+status 2 when `opencode.db` exists but table `credential` is absent, because the
+guard cannot prove absence.
 
 ## Session-data sharing policy (#287)
 
