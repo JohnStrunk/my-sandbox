@@ -89,8 +89,18 @@ def test_vm_config_baseline_and_no_github_mcp(
     ]
     assert "providers" not in config
     assert config["mcp"]["servers"] == {
-        "semble": {"type": "local", "command": ["semble"], "disabled": False}
+        "miro": {
+            "type": "remote",
+            "url": "https://mcp.miro.com/",
+            "oauth": {},
+            "disabled": False,
+        },
+        "semble": {"type": "local", "command": ["semble"], "disabled": False},
     }
+    miro = config["mcp"]["servers"]["miro"]
+    assert "headers" not in miro
+    assert "scope" not in miro["oauth"]
+    assert "websearch" not in config
 
 
 @pytest.mark.unit
@@ -113,7 +123,7 @@ def test_vm_config_gates_credentials_and_serializes_references_only(
 
     config, serialized = _generated_config(repo_root, env)
 
-    assert set(config["mcp"]["servers"]) == {"semble", "context7", "the-source"}
+    assert set(config["mcp"]["servers"]) == {"miro", "semble", "context7", "the-source"}
     assert config["mcp"]["servers"]["context7"]["headers"] == {
         "Authorization": "Bearer {env:CONTEXT7_API_KEY}"
     }
@@ -576,10 +586,18 @@ def test_installed_vm_opencode_accepts_overlay_and_global_enmaas_config_schema(
     assert generated["policies"] == config["experimental"]["policies"]
     assert generated["mcp"]["servers"]["semble"]["command"] == ["semble"]
     assert set(generated["mcp"]["servers"]) == {
+        "miro",
         "semble",
         "context7",
         "the-source",
     }
+    # Every server is disabled before `debug config`; the accepted Miro entry
+    # must keep its other fields unchanged.
+    miro = generated["mcp"]["servers"]["miro"]
+    assert miro["type"] == "remote"
+    assert miro["url"] == "https://mcp.miro.com/"
+    assert miro["oauth"] == {}
+    assert miro["disabled"] is True
     assert "providers" not in generated
     assert "rits/zai-org/glm-5-3" not in json.dumps(generated)
     assert "github" not in generated["mcp"]["servers"]

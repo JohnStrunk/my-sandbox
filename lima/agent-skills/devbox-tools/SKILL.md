@@ -162,6 +162,27 @@ shared repository `AGENTS.md` or README.
 - The VM readiness probe verifies the local cache and provisioning tests verify
   the manifest-pinned toolchain.
 
+### Miro MCP
+
+- OpenCode integration: remote MCP server `miro` at
+  `https://mcp.miro.com/`. The generated devbox overlay always enables it with
+  OAuth (`"oauth": {}`) and no `headers`.
+- Use it only when the task needs to read or edit Miro boards. Start with
+  `user_who_am_i` to confirm identity, and prefer read operations.
+- Before first use, run `opencode mcp auth miro` inside the VM and complete
+  sign-in in the host browser. OpenCode stores the token in
+  `~/.local/share/opencode/opencode.db`. OpenCode selects the OAuth callback
+  port, and Lima forwards the guest loopback port.
+- Write operations change shared boards. Create or delete items only on a
+  scratch board or a board the user approved. `canvas_update_from_svg` with
+  `data-deleted="true"` deletes widgets and can remove content.
+- Accepted risk: Miro is RH-Restricted (+PII). After authentication, every
+  session loads the Miro tool definitions. Do not send board content or PII to
+  unrelated tasks.
+- Fallback: if sign-in or the server is unavailable, use the Miro web UI or ask
+  the user. Miro has no API token, CLI, or local stdio server.
+- The provisioned-VM test checks that this guidance is staged.
+
 ### GitHub search
 
 - Runtime command: `gh` is the canonical interface for repository, issue, or

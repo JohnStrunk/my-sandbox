@@ -1,5 +1,14 @@
 # Issue 556: Miro MCP OAuth in the Lima VM
 
+**Update (issue 557):** The generated devbox overlay
+(`lima/opencode_config.py`) now always defines `miro` with OAuth and default
+scopes. The manual global-config steps in this document are historical for the
+issue 556 trial. If you added a global `miro` entry during the trial, remove it
+from both `~/.config/opencode/opencode.json` and
+`~/.config/opencode/opencode.jsonc`, then restart the managed service. The
+overlay now supplies the entry. Follow the current procedure in
+[`lima/README.md`](../lima/README.md#miro-mcp-with-oauth).
+
 Why: Issue #556 asked whether OpenCode in the L1 devbox VM can complete OAuth
 sign-in with Miro MCP (`https://mcp.miro.com/`). Miro MCP requires OAuth
 instead of an API key.
@@ -14,21 +23,23 @@ tested a real managed OpenCode service in a scratch `HOME` to measure
 service-owned callbacks, session credential reuse, global config, project
 config, and non-git directories.
 
-What changed: This change adds documentation only. It creates this
-walkthrough and adds a subsection to [`lima/README.md`](../lima/README.md). We
-did not change the runtime overlay generator (`lima/opencode_config.py`). It
-still does not define a `miro` server.
+What changed in issue 556: That change added documentation only. It created
+this walkthrough and added a subsection to
+[`lima/README.md`](../lima/README.md). Issue 556 did not change the runtime
+overlay generator (`lima/opencode_config.py`), which did not define a `miro`
+server during the trial.
 
-What the reader can do: Add the `miro` entry to host-shared
-`~/.config/opencode/opencode.jsonc`, restart the managed OpenCode service, and
-authenticate with Miro from the VM.
+Historical trial procedure: During the trial, users added the `miro` entry to
+host-shared `~/.config/opencode/opencode.jsonc`, restarted the managed OpenCode
+service, and authenticated with Miro from the VM.
 
 Decision: **Adopt.** The OAuth flow completed, and later sessions reused the
 stored credential through both `--standalone` and the managed service. Lima
 forwarded the guest callback port to the host, so the flow required no manual
 URL paste. Miro granted full scopes including `boards:write`, and the write
-plus delete test succeeded. The next step is an optional devbox overlay entry,
-so users do not each edit the shared global config.
+plus delete test succeeded. At the end of the trial, the planned next step was a
+devbox overlay entry so users would not each edit the shared global config.
+Issue 557 later added `miro` to the overlay as an always-on server.
 
 ## Environment and isolation
 
@@ -69,7 +80,7 @@ OpenCode `v2.3.2` reads `mcp.servers.<name>.oauth` with snake_case
 (`40653`). With snake_case `callback_port` set to `38471`, OpenCode built a
 `redirect_uri` on port `38471`.
 
-Use this JSONC structure for `miro`:
+The trial used this JSONC structure for `miro`:
 
 ```jsonc
 "mcp": {
@@ -252,13 +263,14 @@ The trial measured these exact failure and CLI behaviors:
 
 ## Integration caveats and credential storage
 
-The devbox runtime overlay (`lima/opencode_config.py`) does not define `miro`.
-OpenCode reads both `~/.config/opencode/opencode.json` and
-`~/.config/opencode/opencode.jsonc`. Phase 2 tested `.json`, and the procedure
-below recommends `.jsonc`. Adding `miro` to the host-shared global config works
-while the devbox overlay is present, because sessions merge both configs. A
-devbox overlay entry in `lima/opencode_config.py` is a possible follow-up so
-users do not each edit the shared global config. Do not use a project-level
+During the issue 556 trial, the devbox runtime overlay
+(`lima/opencode_config.py`) did not define `miro`. OpenCode reads both
+`~/.config/opencode/opencode.json` and `~/.config/opencode/opencode.jsonc`.
+Phase 2 tested `.json`, and the historical trial procedure below used `.jsonc`.
+Adding `miro` to the host-shared global config worked while the trial overlay
+was present, because sessions merge both configs. Adding a `miro` entry to
+`lima/opencode_config.py` was noted as a follow-up (implemented in issue 557)
+so users do not each edit the shared global config. Do not use a project-level
 `opencode.json` for `miro`, because the managed service in a git worktree did
 not expose a project-configured `miro` server.
 
@@ -272,11 +284,12 @@ use `--standalone`
 against the shared database because it "runs a private server instead of the
 background service", and that server uses the same database.
 
-## Procedure for VM users
+## Historical procedure for VM users (issue 556)
 
-Follow these steps to enable and authorize Miro MCP in the managed L1 service.
-Run auth, sessions, and logout only inside the VM, and never run OpenCode on
-the host against the shared database:
+These steps were the manual global-config procedure during the issue 556 trial.
+See [`lima/README.md`](../lima/README.md#miro-mcp-with-oauth) for the current
+always-on overlay procedure. Run auth, sessions, and logout only inside the VM,
+and never run OpenCode on the host against the shared database:
 
 1. Back up `~/.config/opencode/opencode.jsonc` before you edit it. Add the
    `miro` server block with snake_case `callback_port` (`38471`). Because this
