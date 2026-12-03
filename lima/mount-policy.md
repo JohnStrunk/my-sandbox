@@ -121,12 +121,17 @@ items, and `canvas_update_from_svg` can delete widgets. Red Hat classifies Miro
 as RH-Restricted (+PII).
 
 Because the host directory is outside the VM lifecycle, the database
-survives `devbox --stop` and `devbox --recreate`. On 2026-12-03, inspection on
-OpenCode v2.4.1 found 0 rows in table `credential`. The token-level persistence
-test is pending because sign-in needs a host browser, and stop or recreate ends
-an active guest session. Run `lima/miro-credential-status.sh` inside the VM to
-print row counts. Follow `scripts/verify-miro-credential-persistence.sh` on the
-host to run the persistence check. See
+survives `devbox --stop` and `devbox --recreate`. An earlier inspection on
+2026-12-03 on OpenCode v2.4.1 found 0 rows in table `credential` before sign-in.
+Later on 2026-12-03, the operator signed in and ran
+`scripts/verify-miro-credential-persistence.sh` on the host. Both stages passed.
+After the run, table `credential` held one row, `opencode mcp list` showed
+`miro connected`, and `user_who_am_i` succeeded. Full provisioning recreated
+the VM (provisioning markers at 15:48).
+
+Run `lima/miro-credential-status.sh` inside the VM to print row counts. Follow
+`scripts/verify-miro-credential-persistence.sh` on the host to run the
+persistence check. See
 `docs/issue-558-miro-credential-persistence-walkthrough.md` for the procedure
 and evidence record.
 
