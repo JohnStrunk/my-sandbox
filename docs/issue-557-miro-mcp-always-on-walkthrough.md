@@ -167,11 +167,15 @@ uv run --extra test pytest tests/unit/test_lima_provider_env.py -q |
 
 ## Limitations
 
-- This L1 VM has OpenCode `v2.3.2`. The file
-  `/etc/devbox/tool-versions.json` pins `2.4.0`. The repository `vm` schema
-  test asserts the pinned version and fails here for that pre-existing
-  reason. CI provisions a fresh VM with the pinned version and runs that
-  test. The parser probe above uses `v2.3.2`.
+- This L1 VM has OpenCode `v2.3.2`. The guest manifest says `2.4.0`, and the
+  repository pins `2.4.1`. The repository `vm` schema test asserts the guest
+  version and fails here for that pre-existing reason. The parser probe above
+  uses `v2.3.2`.
+- The CI VM tier skipped on this PR because the runner has no `/dev/kvm`. A
+  separate probe with the pinned OpenCode `2.4.1`, installed from npm under
+  `/tmp/opencode/opencode-2.4.1`, returned exit `0` and the same `miro` entry.
+  To repeat it, run the same parser probe with that installation's
+  `node_modules/.bin` directory first on `PATH`.
 - This demo does not complete Miro sign-in. Sign-in needs interactive user
   consent in a browser. The
   [issue 556 walkthrough](issue-556-miro-mcp-oauth-walkthrough.md) already
