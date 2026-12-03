@@ -139,25 +139,25 @@ description: Use this skill for Miro board work through the Miro MCP server: rea
 
 This section presents recorded validation evidence from a fresh L2 VM run. Do
 not treat these lines as commands that re-run from this document. The run
-tested commit `4f75d49` in Lima instance `my-sandbox-l2-559-20261203135005`.
-Cleanup deleted that instance after the run. The full transcript resides in
-`/tmp/opencode/issue-559-l2-validation-4f75d49.log`.
+tested rebased commit `1828d96` (on `origin/main` `c05fc3c`, which merged #558)
+in Lima instance `my-sandbox-l2-559-20261203141132`. This replaces the
+superseded pre-rebase `4f75d49` evidence.
 
-The branch was later rebased onto `origin/main` `c05fc3c` (PR #566), which
-produced commit `2cd99c2`. The staged skill, `lima/provision-user.sh`, and
-`tests/unit/test_miro_skill.py` are byte-identical between the two commits.
-The readiness probes and the READMEs gained the PR #566 changes during the
-rebase.
+The rebased tree includes the L2 credential guard from #558. Readiness step
+4/6 checks both the #558 credential guard and the #559 `miro` skill. Cleanup
+deleted the L2 instance after the run. The full transcript resides in
+`/tmp/opencode/issue-559-l2-validation-1828d96.log`.
 
 ```output
-commit=4f75d49068e612d90a1fd90b4671ba9566124890
-launched instance=my-sandbox-l2-559-20261203135005 pid=116616 epoch=1796323805
-time="2026-12-03T13:55:23-05:00" level=info msg="READY. Run `limactl shell my-sandbox-l2-559-20261203135005` to open the shell."
+commit=1828d96c28754f5cf06e6063dbcc25ed15ac138a
+base=c05fc3cfe133c4dc31b7977c891e36afef6bbddc
+launched instance=my-sandbox-l2-559-20261203141132 pid=213071 epoch=1796325092
+time="2026-12-03T14:19:06-05:00" level=info msg="READY. Run `limactl shell my-sandbox-l2-559-20261203141132` to open the shell."
 === echo hello ===
 hello
 === guest vm-level ===
 L2
-=== skill file present (guest bash $HOME) ===
+=== skill file present ===
 SKILL_FILE_PRESENT
 === required strings (whitespace-normalized) ===
 OK_NORMALIZED: full board URL
@@ -171,10 +171,15 @@ OK_NORMALIZED: does not revoke the grant
 normalized_check_rc=0
 === guest skill sha256 ===
 e11f2b9ee27531a09d1389f431341916721a401ec12aa8ae1f3f52b341029eb7  /home/jstrunk.guest/.agents/skills/miro/SKILL.md
-=== host staged sha256 ===
-e11f2b9ee27531a09d1389f431341916721a401ec12aa8ae1f3f52b341029eb7  /var/tmp/my-sandbox-l2.dJlxd1Ta/home/src/my-sandbox/lima/agent-skills/miro/SKILL.md
+=== staged host sha256 ===
+e11f2b9ee27531a09d1389f431341916721a401ec12aa8ae1f3f52b341029eb7  /var/tmp/my-sandbox-l2.PhdNGBr6/home/src/my-sandbox/lima/agent-skills/miro/SKILL.md
 === worktree sha256 ===
 e11f2b9ee27531a09d1389f431341916721a401ec12aa8ae1f3f52b341029eb7  /home/jstrunk/src/github.com/JohnStrunk/my-sandbox/.worktrees/issue-559-miro-skill/lima/agent-skills/miro/SKILL.md
+=== #558 credential guard: miro-credential-status.sh --require-absent ===
+miro-credential-status: database=absent rows=0
+credential_guard_rc=0
+DB_ABSENT
+CREDENTIAL_GUARD_RESULT=pass
 === cleanup ===
 CLEANUP_DELETE_STATUS=0
 CLEANUP_RESULT=clean
@@ -182,7 +187,9 @@ CLEANUP_RESULT=clean
 
 ## Evidence and verification
 
-Each verification step below reports its own scope and result:
+Each verification step below reports its own scope and result. The branch was
+rebased onto `origin/main` `c05fc3c` (PR #566), producing feature commit
+`2cd99c2`.
 
 - Unit tests: `1,048` unit tests passed via `pytest tests/unit -q` with
   `UV_PROJECT_ENVIRONMENT="$HOME/.venvs/my-sandbox-issue-559"`.
@@ -193,9 +200,10 @@ Each verification step below reports its own scope and result:
   `lima/provision-user.sh` and `lima/probe-readiness.sh`, and
   `pre-commit run --files ...` passed on all 10 changed files.
 - Independent review: verdict `Approve`.
-- Fresh L2 provisioning: provisioning completed in `5m18s` (`13:50:05` to
-  `13:55:23`) with readiness `READY`, and cleanup reported
-  `CLEANUP_RESULT=clean`.
+- Fresh L2 provisioning: `limactl start` completed in `7m34s` (`14:11:32` to
+  `14:19:06`) with readiness `READY`. The #558 credential guard passed
+  (`database=absent rows=0`, `CREDENTIAL_GUARD_RESULT=pass`), and cleanup
+  reported `CLEANUP_RESULT=clean`.
 
 ## Reproduce and clean up
 
