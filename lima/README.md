@@ -281,6 +281,47 @@ devbox bash -lc 'opencode service stop'
 devbox opencode
 ```
 
+### Miro MCP with OAuth
+
+Miro MCP (`https://mcp.miro.com/`) uses OAuth instead of an API key, and Lima
+forwards the guest callback port to the host browser. The devbox overlay
+(`lima/opencode_config.py`) does not define `miro`. **Trial decision: adopt
+Miro MCP.** The next step is an optional devbox overlay entry, so users do not
+each edit the shared global config.
+
+OpenCode reads both `opencode.json` and `opencode.jsonc` under host-shared
+`~/.config/opencode/`. Back up `~/.config/opencode/opencode.jsonc` before you
+edit it, then add `miro` with snake_case `callback_port`:
+
+```jsonc
+"mcp": {
+  "servers": {
+    "miro": {
+      "type": "remote",
+      "url": "https://mcp.miro.com/",
+      "oauth": { "callback_port": 38471 }
+    }
+  }
+}
+```
+
+1. Verify that port `38471` is free in the VM and on the host.
+2. From the host, restart the managed service (`devbox bash -lc 'opencode
+   service stop'`, then `devbox opencode`). Stopping the service interrupts
+   active sessions, and `devbox opencode` starts the TUI.
+3. Open a second host terminal, start a `devbox` shell, and run `opencode mcp
+   auth miro` (without `--standalone`). Complete sign-in in the host browser.
+4. Verify identity with `user_who_am_i`, and verify write access by creating and
+   deleting an item on a scratch board (`opencode mcp list` can under-report
+   global-config servers).
+5. Inside the VM, run `opencode mcp logout miro` to delete the local credential
+   from `~/.local/share/opencode/opencode.db`.
+
+Run auth, sessions, and logout only inside the VM. Do not run OpenCode on the
+host or `--standalone` against the shared database. See
+[issue 556 walkthrough](../docs/issue-556-miro-mcp-oauth-walkthrough.md) for
+evidence and failure modes.
+
 ### Toggle managed OpenCode debug logging
 
 Use the top-level `devbox` flags before the command to change the persistent
