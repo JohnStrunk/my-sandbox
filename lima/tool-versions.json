@@ -232,7 +232,7 @@
       }
     },
     "opencode": {
-      "version": "2.4.0",
+      "version": "2.4.1",
       "datasource": "npm",
       "depName": "@opencode/cli",
       "integrity": "version-only",
@@ -524,7 +524,7 @@
       }
     },
     "coderabbit_cli": {
-      "version": "0.9.7",
+      "version": "0.9.8",
       "datasource": "custom.coderabbit-cli",
       "depName": "coderabbit-cli",
       "integrity": "version-only",
