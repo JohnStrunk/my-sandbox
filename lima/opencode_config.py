@@ -117,11 +117,19 @@ def build_config() -> dict[str, object]:
         ],
         "mcp": {
             "servers": {
+                # Always on: uses OAuth with default scopes; run
+                # `opencode mcp auth miro` once in the VM before it can connect.
+                "miro": {
+                    "type": "remote",
+                    "url": "https://mcp.miro.com/",
+                    "oauth": {},
+                    "disabled": False,
+                },
                 "semble": {
                     "type": "local",
                     "command": ["semble"],
                     "disabled": False,
-                }
+                },
             }
         },
     }

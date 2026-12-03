@@ -240,13 +240,13 @@ start the managed service. If you did, stop that service once from the VM
 When the command is `opencode` (including `opencode run`), the helper builds
 `OPENCODE_CONFIG_CONTENT` inside the VM immediately before starting the CLI.
 The generated overlay keeps the baseline provider-use policies and permission
-rules, always enables the local Semble MCP, and gates Context7, The Source,
-and Tavily websearch on their complete credential groups. The overlay does not
-generate provider or model entries; the EnMaaS pair is still forwarded to
-OpenCode when complete and validated before launch. Generated integration
-credentials use `{env:NAME}` references only, so secret values stay in the
-allowlisted process environment. The overlay is in-memory only and does not
-edit the host-shared `~/.config/opencode` configuration.
+rules, always enables the local Semble and remote Miro MCP servers, and gates
+Context7, The Source, and Tavily websearch on their complete credential groups.
+The overlay does not generate provider or model entries; the EnMaaS pair is
+still forwarded to OpenCode when complete and validated before launch.
+Generated integration credentials use `{env:NAME}` references only, so secret
+values stay in the allowlisted process environment. The overlay is in-memory
+only and does not edit the host-shared `~/.config/opencode` configuration.
 
 The dedicated L1 OpenCode state preserves model favorites across VM recreation.
 Favorites for providers no longer present in your user OpenCode configuration
@@ -283,44 +283,62 @@ devbox opencode
 
 ### Miro MCP with OAuth
 
-Miro MCP (`https://mcp.miro.com/`) uses OAuth instead of an API key, and Lima
-forwards the guest callback port to the host browser. The devbox overlay
-(`lima/opencode_config.py`) does not define `miro`. **Trial decision: adopt
-Miro MCP.** The next step is an optional devbox overlay entry, so users do not
-each edit the shared global config.
+The generated devbox overlay (`lima/opencode_config.py`) always defines the
+`miro` server (`https://mcp.miro.com/`) with OAuth (`"oauth": {}`). Do not
+edit `~/.config/opencode/opencode.jsonc` to add `miro`. The entry sets no API
+token or `headers`, and OAuth requests the Miro server default scopes
+(`boards:read boards:write openid email`). OpenCode selects the OAuth
+callback port, and Lima forwards that guest loopback port to the host browser.
 
-OpenCode reads both `opencode.json` and `opencode.jsonc` under host-shared
-`~/.config/opencode/`. Back up `~/.config/opencode/opencode.jsonc` before you
-edit it, then add `miro` with snake_case `callback_port`:
+The issue 556 trial measured these OAuth behaviors on OpenCode v2.3.2.
 
-```jsonc
-"mcp": {
-  "servers": {
-    "miro": {
-      "type": "remote",
-      "url": "https://mcp.miro.com/",
-      "oauth": { "callback_port": 38471 }
-    }
-  }
-}
-```
+If you followed the issue 556 procedure, remove the `miro` block from both
+`~/.config/opencode/opencode.json` and `~/.config/opencode/opencode.jsonc`,
+then restart the managed service. The overlay now supplies the entry. OpenCode
+keeps global keys that the overlay does not set, so a stale global entry can
+keep `callback_port: 38471` in the merged config. If that port is in use,
+`opencode mcp auth miro` fails.
 
-1. Verify that port `38471` is free in the VM and on the host.
-2. From the host, restart the managed service (`devbox bash -lc 'opencode
-   service stop'`, then `devbox opencode`). Stopping the service interrupts
-   active sessions, and `devbox opencode` starts the TUI.
-3. Open a second host terminal, start a `devbox` shell, and run `opencode mcp
-   auth miro` (without `--standalone`). Complete sign-in in the host browser.
-4. Verify identity with `user_who_am_i`, and verify write access by creating and
-   deleting an item on a scratch board (`opencode mcp list` can under-report
-   global-config servers).
-5. Inside the VM, run `opencode mcp logout miro` to delete the local credential
-   from `~/.local/share/opencode/opencode.db`.
+Accepted risks for always-on Miro MCP:
 
-Run auth, sessions, and logout only inside the VM. Do not run OpenCode on the
-host or `--standalone` against the shared database. See
-[issue 556 walkthrough](../docs/issue-556-miro-mcp-oauth-walkthrough.md) for
-evidence and failure modes.
+- Red Hat classifies Miro as RH-Restricted (+PII).
+- The granted token can write to and delete board items, and
+  `canvas_update_from_svg` can delete widgets.
+- After authentication, every OpenCode session loads the Miro tool
+  definitions.
+- OpenCode stores the OAuth credential in the host-visible
+  `~/.local/share/opencode/opencode.db` database.
+
+Run authentication, sessions, and logout only inside the VM. Never run
+OpenCode against the shared database from the host or with `--standalone`.
+
+1. From the host, restart the managed OpenCode service so it loads the
+   overlay:
+
+   ```shell
+   devbox bash -lc 'opencode service stop'
+   devbox opencode
+   ```
+
+   Stopping the service interrupts active sessions, and `devbox opencode`
+   starts the TUI.
+2. Open a second host terminal, start a `devbox` shell in the VM, and run
+   `opencode mcp auth miro`. If OpenCode reports that the callback port is in
+   use, stop the process that uses that port and retry.
+3. Complete sign-in in the host browser. Wait for the CLI to print
+   `Connected to miro` and `Done`.
+4. In an OpenCode session, verify identity with `user_who_am_i`. Then create
+   and delete a test item on a scratch board to confirm write access.
+5. When you no longer need access, run `opencode mcp logout miro` inside the VM
+   to remove the stored credential from `~/.local/share/opencode/opencode.db`.
+
+Note on rollback: `opencode mcp logout miro` removes only the stored
+credential. The overlay keeps the server enabled. After the next sign-in, the
+tool definitions load in every session again. To remove the server, use a
+devbox release without this overlay entry or revert the overlay change.
+
+See [issue 556 walkthrough](../docs/issue-556-miro-mcp-oauth-walkthrough.md) for
+the trial evidence.
 
 ### Toggle managed OpenCode debug logging
 
