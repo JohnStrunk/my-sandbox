@@ -489,6 +489,21 @@ do
   fi
 done
 
+# Issue 558: an L2 VM must never receive an OpenCode credential. The
+# Miro MCP OAuth token is the known case. The shared data source for an
+# L2 must be task-local and credential-free, so an L2 fails readiness
+# when the OpenCode database holds credential rows. L1 keeps its
+# persistent mount and is exempt.
+if [[ "$(cat -- "$VM_LEVEL_FILE")" != "L1" ]]; then
+  status_script="${PARAM_RepoPath:-}/lima/miro-credential-status.sh"
+  [[ -x "$status_script" ]] \
+    || fail "the credential status script cannot run: $status_script"
+  if ! "$status_script" --require-absent; then
+    fail "an L2 VM must not receive OpenCode credentials; "\
+      "the shared data source must be task-local and credential-free"
+  fi
+fi
+
 kb_alias="${PARAM_KbPath:-}"
 kb_alias_target="$(readlink "$kb_alias" 2>/dev/null || true)"
 [[ -L "$kb_alias" && "$kb_alias_target" == "$HOME/.host-config/kb" ]] \
