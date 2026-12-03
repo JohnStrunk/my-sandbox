@@ -98,7 +98,9 @@ latest=2026-12-03T13:38:14
 ```
 
 The evidence shows that the database file persisted across earlier VM restarts,
-and it does not test a token. The token-level result is still pending.
+and it does not test a token. See
+[Verified persistence result (2026-12-03)](#verified-persistence-result-2026-12-03)
+for the verified token-level result.
 
 ## See the guard work (demo)
 
@@ -225,7 +227,7 @@ require-absent mode exit: 2
 In this case, `--require-absent` writes nothing to stdout, prints the error to
 stderr, and exits `2` because the guard cannot prove absence.
 
-## Host procedure for the pending result
+## Host procedure and verified result
 
 Inside a managed guest, `scripts/verify-miro-credential-persistence.sh` refuses
 to run because `devbox --stop` ends active guest sessions:
@@ -240,8 +242,7 @@ verify-miro-credential-persistence: note that 'devbox --stop' ends an active gue
 exit: 1
 ```
 
-To collect the pending persistence results, run these steps from a host
-terminal:
+To run the persistence check, follow these steps from a host terminal:
 
 1. Check whether `opencode.db` holds a Miro credential row. If
    `bash lima/miro-credential-status.sh` reports `rows=0`, open a guest shell
@@ -255,9 +256,37 @@ terminal:
 5. Start `devbox opencode` in the fresh VM and call `user_who_am_i` in a
    session to check that the token still authorizes.
 
-The persistence script did not run here because it requires a Miro sign-in in
-a host browser. In addition, `devbox --stop` and `devbox --recreate` run on the
-host and end an active guest session.
+The persistence script runs only on the host because Miro sign-in requires a
+host browser, and `devbox --stop` and `devbox --recreate` end an active guest
+session.
+
+### Verified persistence result (2026-12-03)
+
+On 2026-12-03, the operator ran
+`bash scripts/verify-miro-credential-persistence.sh` on the host, and both
+stages passed: the credential row survived `devbox --stop` and
+`devbox --recreate`.
+
+```text
+miro-credential-status: database=present rows=1
+status exit=0
+miro-credential-status: database=present rows=1
+require-absent exit=1
+✓ miro        connected
+boot=2026-12-03 15:48:37
+L1
+```
+
+In an OpenCode session, `user_who_am_i` succeeded and returned a user, team,
+workspace, and org identity, and this record omits the ID values.
+
+Guest boot occurred at `2026-12-03 15:48:37`, `/var/lib/devbox-vm` has birth
+time `2026-12-03 15:48:52`, and `/etc/devbox/tool-versions.json` has birth time
+`2026-12-03 15:48:53`. Only full provisioning creates these files, so the VM was
+recreated, not only restarted.
+
+Neither `scripts/verify-miro-credential-persistence.sh` nor this record contains
+token values.
 
 ## Tests and lint
 
@@ -289,8 +318,8 @@ This walkthrough records no Miro credential values.
 
 | Issue 558 criterion | Status | Reference or missing action |
 | --- | --- | --- |
-| A recorded result that a token survives `devbox --stop` and a new session. | Pending | Run `scripts/verify-miro-credential-persistence.sh` on the host after Miro sign-in, then call `user_who_am_i`. |
-| A recorded result that a token survives `devbox --recreate`. | Pending | Run `scripts/verify-miro-credential-persistence.sh` on the host after Miro sign-in, then call `user_who_am_i`. |
+| A recorded result that a token survives `devbox --stop` and a new session. | Satisfied | Section "Verified persistence result (2026-12-03)" above and `lima/mount-policy.md`. |
+| A recorded result that a token survives `devbox --recreate`. | Satisfied | Section "Verified persistence result (2026-12-03)" above and `lima/mount-policy.md`. |
 | `lima/mount-policy.md` names the credential location, the backing mount, the host-visibility exposure, and the write capability of the token. | Satisfied | Section "Miro MCP OAuth credential (#558)" in `lima/mount-policy.md` and "Where the credential lives" above. |
 | Miro board history is documented as the recovery path for an accidental deletion, with the steps. | Satisfied | Section "Miro MCP OAuth credential (#558)" in `lima/mount-policy.md` and "Miro board history" in `lima/README.md`. |
 | A documented logout and revocation procedure. | Satisfied | Section "Miro MCP OAuth credential (#558)" in `lima/mount-policy.md` and "Miro MCP with OAuth" in `lima/README.md`. |
@@ -299,6 +328,7 @@ This walkthrough records no Miro credential values.
 
 ## Reviewer notes
 
-This work does not test the token across stop or recreate. It does not change
-the `~/.local/share/opencode` mount, and it does not add a per-credential
-storage location.
+The persistence result comes from one operator-run session, and the repository
+records counts and status only. This work does not change the
+`~/.local/share/opencode` mount, and it does not add a per-credential storage
+location.
