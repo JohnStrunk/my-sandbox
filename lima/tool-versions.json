@@ -524,7 +524,7 @@
       }
     },
     "coderabbit_cli": {
-      "version": "0.9.8",
+      "version": "0.9.9",
       "datasource": "custom.coderabbit-cli",
       "depName": "coderabbit-cli",
       "integrity": "version-only",
