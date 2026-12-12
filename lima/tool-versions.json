@@ -201,21 +201,21 @@
       }
     },
     "antigravity_cli": {
-      "version": "1.5.21",
+      "version": "1.5.22",
       "datasource": "github-releases",
       "depName": "google-antigravity/antigravity-cli",
       "integrity": "sha256",
       "artifacts": {
         "amd64": {
-          "version": "1.5.21",
-          "sha256": "45c992ac7a08475fe895a4fc7cbb865f62d8454027f2f5174a5902c4621b426b",
+          "version": "1.5.22",
+          "sha256": "20bb40340b92eaa59adac40b4b7afa02da0d10eed87faeac46d89bea009c648b",
           "depName": "google-antigravity/antigravity-cli-amd64",
           "packageName": "google-antigravity/antigravity-cli",
           "datasource": "github-release-attachments"
         },
         "arm64": {
-          "version": "1.5.21",
-          "sha256": "e12d1b26e0da0010b0fe1a83f5934e3a335be287cd909128f81d91ecb0473400",
+          "version": "1.5.22",
+          "sha256": "e30a9c3967d83cbd133db82270f2f594cecf2d69b015d233687c0b9554478df1",
           "depName": "google-antigravity/antigravity-cli-arm64",
           "packageName": "google-antigravity/antigravity-cli",
           "datasource": "github-release-attachments"
