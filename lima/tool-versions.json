@@ -232,7 +232,7 @@
       }
     },
     "opencode": {
-      "version": "2.4.3",
+      "version": "2.4.4",
       "datasource": "npm",
       "depName": "@opencode/cli",
       "integrity": "version-only",
@@ -410,7 +410,7 @@
       }
     },
     "pipenv": {
-      "version": "2026.12.2",
+      "version": "2026.12.3",
       "datasource": "pypi",
       "depName": "pipenv",
       "integrity": "version-only",
