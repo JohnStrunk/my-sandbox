@@ -149,21 +149,21 @@
       }
     },
     "uv": {
-      "version": "0.13.12",
+      "version": "0.13.13",
       "datasource": "github-releases",
       "depName": "astral-sh/uv",
       "integrity": "sha256",
       "artifacts": {
         "amd64": {
-          "version": "0.13.12",
-          "sha256": "0bc2e0afabc7791518b20545e54bc5dec8c401b4063ce4b5060133a73210f8ee",
+          "version": "0.13.13",
+          "sha256": "f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9",
           "depName": "astral-sh/uv-amd64",
           "packageName": "astral-sh/uv",
           "datasource": "github-release-attachments"
         },
         "arm64": {
-          "version": "0.13.12",
-          "sha256": "33566e9a9736a658745e843cae59e9d749c46b370ec1a96394a1bbae4cfc64bc",
+          "version": "0.13.13",
+          "sha256": "0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e",
           "depName": "astral-sh/uv-arm64",
           "packageName": "astral-sh/uv",
           "datasource": "github-release-attachments"
