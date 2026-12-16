@@ -51,7 +51,7 @@ fi
 
 # Never overwrite non-empty persistent state; refuse before changing modes,
 # links, or contents.
-if [[ -d "$link" && -n "$target_entries" ]]; then
+if [[ -d "$link" && ! -L "$link" && -n "$target_entries" ]]; then
   echo "devbox: both '$target' (persistent, non-empty) and '$link' (VM-local) exist; refusing to merge automatically" >&2
   echo "devbox: move the VM-local directory aside or clear the persistent target manually, then retry" >&2
   exit 1

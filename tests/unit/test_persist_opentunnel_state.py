@@ -208,6 +208,22 @@ def test_empty_vm_local_dir_is_removed_and_linked(tmp_path: Path):
 
 
 @pytest.mark.unit
+def test_correct_symlink_with_nonempty_target_is_idempotent(tmp_path: Path):
+    make_state_root(tmp_path)
+    target = make_target(tmp_path)
+    (target / "tunnel.json").write_text('{"hostname":"persisted"}')
+    share = tmp_path / ".local/share"
+    share.mkdir(parents=True)
+    (tmp_path / LINK).symlink_to(target)
+
+    result = run_script(tmp_path)
+
+    assert result.returncode == 0, result.stderr
+    assert os.readlink(tmp_path / LINK) == str(target)
+    assert (target / "tunnel.json").read_text() == '{"hostname":"persisted"}'
+
+
+@pytest.mark.unit
 def test_empty_vm_local_dir_with_nonempty_target_fails_closed(tmp_path: Path):
     make_state_root(tmp_path)
     target = make_target(tmp_path)
