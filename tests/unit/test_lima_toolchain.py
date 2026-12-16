@@ -1,6 +1,9 @@
 import json
+import os
+import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -439,6 +442,115 @@ def test_mermaid_wrapper_respects_a_caller_supplied_browser(repo_root: Path):
     assert caller_check in script
     assert wrapper_export in script
     assert script.index(caller_check) < script.index(wrapper_export)
+
+
+@pytest.mark.unit
+def test_semble_install_pins_tokenizers_below_1_0(repo_root: Path):
+    """semble 0.7.3 pulls in model2vec 0.10.x, which allows tokenizers 1.x.
+
+    tokenizers 1.0 removed Tokenizer.get_vocab, which crashes the model
+    load. Keep the extra constraint until semble/model2vec support
+    tokenizers 1.x. See issue #595.
+    """
+    script = (repo_root / "lima/provision-tools.sh").read_text()
+
+    semble_lines = [line for line in script.splitlines() if "semble[mcp]" in line]
+    assert len(semble_lines) == 1
+    install_line = semble_lines[0]
+    assert "uv tool install" in install_line
+    assert "--with 'tokenizers<1.0'" in install_line
+    assert '"semble[mcp]==${semble_version}"' in install_line
+    # The comment must say why the pin exists and reference the issue.
+    assert "tokenizers 1.x" in script
+    comment_lines = [
+        line for line in script.splitlines() if line.lstrip().startswith("#")
+    ]
+    assert any("tokenizers" in line and "#595" in line for line in comment_lines)
+
+
+@pytest.mark.unit
+def test_semble_guard_reinstalls_on_broken_tokenizers_venv(repo_root: Path):
+    """A matching semble version does not prove a healthy venv.
+
+    A venv made during the tokenizers 1.x window keeps semble-bin
+    --version reporting the manifest version, so the version guard
+    alone would skip the reinstall on every start. The guard must
+    also probe the venv Python and reinstall when tokenizers is 1.x
+    or the probe fails. See issue #595.
+    """
+    script = (repo_root / "lima/provision-tools.sh").read_text()
+
+    probe_path = "$HOME/.local/share/uv/tools/semble/bin/python"
+    assert probe_path in script
+    # The probe must check the tokenizers major version and exit non-zero
+    # when tokenizers is 1.x or the import fails.
+    assert "tokenizers.__version__" in script
+    assert "< (1, 0)" in script
+    # The reinstall condition must be a compound short-circuit guard:
+    # the version check runs first and the venv probe runs only when
+    # the version matches.
+    lines = script.splitlines()
+    guard_index = next(
+        i
+        for i, line in enumerate(lines)
+        if '[[ "$semble_installed" != "$semble_version" ]]' in line
+    )
+    assert lines[guard_index + 1].lstrip().startswith("|| !")
+    assert "semble_needs_reinstall" not in script
+    # Ordering: venv path assignment, probe invocation, reinstall, rename.
+    venv_python = script.index("venv_python=")
+    probe = script.index('-c "$semble_probe"')
+    reinstall = script.index("uv tool install --force --with")
+    rename = script.index(
+        'mv -f "$HOME/.local/bin/semble" "$HOME/.local/bin/semble-bin"'
+    )
+    assert venv_python < probe < reinstall < rename
+    # The reinstall path logs what it does and why.
+    assert re.search(r'echo "devbox: reinstalling semble', script)
+    # At least one comment line must say why and reference the issue.
+    comment_lines = [
+        line for line in script.splitlines() if line.lstrip().startswith("#")
+    ]
+    assert any("tokenizers" in line and "#595" in line for line in comment_lines)
+
+
+@pytest.mark.unit
+def test_semble_tokenizers_probe_behavior(repo_root: Path, tmp_path: Path):
+    """Run the embedded venv probe against stub tokenizers modules.
+
+    The probe must exit 0 for tokenizers below 1.0 and non-zero for
+    tokenizers 1.x or a missing module, so the guard reinstalls a
+    broken venv. See issue #595.
+    """
+    script = (repo_root / "lima/provision-tools.sh").read_text()
+
+    match = re.search(r"semble_probe='([^']+)'", script)
+    assert match is not None
+    payload = match.group(1)
+
+    def run_probe(version: str | None) -> int:
+        stub_dir = tmp_path / f"stub-{version or 'missing'}"
+        stub_dir.mkdir()
+        if version is not None:
+            (stub_dir / "tokenizers.py").write_text(f'__version__ = "{version}"\n')
+        env = os.environ.copy()
+        env["PYTHONPATH"] = str(stub_dir)
+        # -S hides site-packages so the missing-module case is deterministic
+        # even when tokenizers is installed in the environment; PYTHONPATH
+        # (stub dir) is still honored.
+        result = subprocess.run(
+            [sys.executable, "-S", "-c", payload],
+            env=env,
+            capture_output=True,
+            check=False,
+        )
+        return result.returncode
+
+    assert run_probe("0.23.3") == 0
+    assert run_probe("1.0.0") == 1
+    assert run_probe("1.0.0rc6") == 1
+    assert run_probe("0.23.0rc1") == 0
+    assert run_probe(None) != 0
 
 
 @pytest.mark.unit

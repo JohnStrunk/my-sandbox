@@ -251,8 +251,20 @@ ensure_uv_tool yamllint "yamllint==$(manifest_version yamllint)" yamllint
 semble_version="$(manifest_version semble)"
 semble_installed="$("$HOME/.local/bin/semble-bin" --version 2>/dev/null \
   | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)"
-if [[ "$semble_installed" != "$semble_version" ]]; then
-  uv tool install --force "semble[mcp]==${semble_version}"
+# A matching version does not prove a healthy venv. A venv made during
+# the tokenizers 1.x window can hold a broken install. Probe the venv
+# Python only when the version matches. uv puts tool venvs in
+# $HOME/.local/share/uv/tools by default. A missing interpreter or a
+# failed probe means broken or unknown, so reinstall.
+# tokenizers 1.0 removed Tokenizer.get_vocab; see issue #595.
+venv_python="$HOME/.local/share/uv/tools/semble/bin/python"
+semble_probe='import sys, tokenizers; sys.exit(0 if tuple(int(p) for p in tokenizers.__version__.split(".")[:2]) < (1, 0) else 1)'
+if [[ "$semble_installed" != "$semble_version" ]] \
+  || ! "$venv_python" -c "$semble_probe" >/dev/null 2>&1; then
+  # Keep tokenizers below 1.0 until semble/model2vec support tokenizers 1.x.
+  # semble 0.7.3 pulls in model2vec 0.10.x, which allows tokenizers 1.x.
+  echo "devbox: reinstalling semble ${semble_version} (pinned tokenizers<1.0, issue #595)"
+  uv tool install --force --with 'tokenizers<1.0' "semble[mcp]==${semble_version}"
   mv -f "$HOME/.local/bin/semble" "$HOME/.local/bin/semble-bin"
 fi
 
