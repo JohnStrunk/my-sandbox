@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-_RUBY_VERSION = "4.0.7"
+_RUBY_VERSION = "4.0.10"
 
 
 def _write_fake_dnf(

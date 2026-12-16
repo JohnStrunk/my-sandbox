@@ -1198,7 +1198,7 @@ or recreated VMs resolve the latest DNF-compatible Docker RPM set from Fedora
 stable. DNF verifies repository metadata and package signatures against the
 pinned Docker key.
 
-Ruby 4.0.7 is installed from Fedora 44's version-qualified RPM in the `updates`
+Ruby 4.0.10 is installed from Fedora 44's version-qualified RPM in the `updates`
 repository, not the GA `fedora` repository. Fedora's `fedora-repos-archive`
 package provides the official `updates-archive` repository for previously
 stable Fedora packages. After installation, this repo remains enabled VM-wide
@@ -1285,7 +1285,7 @@ are recorded in
 ## Fedora container preflight
 
 For faster package and provisioning iteration without KVM, run the shared
-Fedora 44 container preflight from the repository root:
+Fedora 46 container preflight from the repository root:
 
 ```shell
 ./scripts/fedora-preflight.sh

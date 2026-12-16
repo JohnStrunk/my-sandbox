@@ -52,7 +52,7 @@ def test_ci_has_a_required_kvm_free_container_preflight_job(repo_root: Path):
     run = next(
         step["run"]
         for step in job["steps"]
-        if step.get("name") == "Run Fedora 44 container preflight"
+        if step.get("name") == "Run Fedora 46 container preflight"
     )
     assert "--no-build" in run
     assert "my-sandbox-fedora-preflight:ci" in run
@@ -80,7 +80,7 @@ def test_vm_and_recursive_skip_summaries_are_distinct_and_honest(repo_root: Path
 
 
 @pytest.mark.unit
-def test_containerfile_pins_fedora_44_and_uses_the_runtime_entrypoint(
+def test_containerfile_pins_fedora_46_and_uses_the_runtime_entrypoint(
     repo_root: Path,
 ):
     containerfile = (repo_root / CONTAINERFILE).read_text()
@@ -92,7 +92,9 @@ def test_containerfile_pins_fedora_44_and_uses_the_runtime_entrypoint(
         re.MULTILINE,
     )
     assert base, "Fedora base image must be pinned by release and index digest"
-    assert base.group("release") == "44"
+    assert base.group("release") == "46"
+    # The devbox VM still boots the Fedora 44 cloud images; the preflight
+    # tracks the next Fedora release (Fedora 46 has no GA cloud images yet).
     assert any("/releases/44/" in image["location"] for image in template["images"])
     assert 'ENTRYPOINT ["/opt/devbox/fedora-preflight-runtime.sh"]' in containerfile
     assert str(RUNTIME_SCRIPT) in containerfile
@@ -239,7 +241,7 @@ def test_ruby_resolution_check_fails_for_an_unavailable_exact_pin(
     fake_dnf.write_text(
         "#!/usr/bin/env bash\n"
         'printf "%s\\n" "$*" >>"$DNF_LOG"\n'
-        'if [[ "$*" == *"repoquery"* && "$*" == *"ruby-4.0.7"* ]]; then\n'
+        'if [[ "$*" == *"repoquery"* && "$*" == *"ruby-4.0.10"* ]]; then\n'
         '  printf "ruby-4.0.9\\n"\n'
         "fi\n"
         'if [[ "$*" == *"repoquery"* && "$*" == *" jq"* ]]; then\n'
@@ -251,7 +253,7 @@ def test_ruby_resolution_check_fails_for_an_unavailable_exact_pin(
     script = (
         "set -euo pipefail\n"
         f'source "{repo_root / PACKAGE_SCRIPT}"\n'
-        "manifest_version() { printf '%s\\n' 4.0.7; }\n"
+        "manifest_version() { printf '%s\\n' 4.0.10; }\n"
         "devbox_refresh_dnf_metadata\n"
         "devbox_verify_dnf_package_resolution jq\n"
         "devbox_verify_manifest_pinned_ruby_available /dev/null\n"
@@ -269,10 +271,10 @@ def test_ruby_resolution_check_fails_for_an_unavailable_exact_pin(
     )
 
     assert result.returncode != 0
-    assert "ruby-4.0.7 is not available" in result.stderr
+    assert "ruby-4.0.10 is not available" in result.stderr
     logged = dnf_log.read_text()
     assert "makecache --refresh" in logged
-    assert "repoquery" in logged and "ruby-4.0.7" in logged
+    assert "repoquery" in logged and "ruby-4.0.10" in logged
 
 
 @pytest.mark.unit
@@ -284,8 +286,8 @@ def test_ruby_resolution_check_accepts_an_available_exact_pin(
     fake_dnf = fake_bin / "dnf"
     fake_dnf.write_text(
         "#!/usr/bin/env bash\n"
-        'if [[ "$*" == *"ruby-4.0.7"* ]]; then\n'
-        '  printf "ruby-4.0.7\\n"\n'
+        'if [[ "$*" == *"ruby-4.0.10"* ]]; then\n'
+        '  printf "ruby-4.0.10\\n"\n'
         "fi\n"
         'if [[ "$*" == *" jq"* ]]; then\n'
         '  printf "jq\\n"\n'
@@ -296,7 +298,7 @@ def test_ruby_resolution_check_accepts_an_available_exact_pin(
     script = (
         "set -euo pipefail\n"
         f'source "{repo_root / PACKAGE_SCRIPT}"\n'
-        "manifest_version() { printf '%s\\n' 4.0.7; }\n"
+        "manifest_version() { printf '%s\\n' 4.0.10; }\n"
         "devbox_refresh_dnf_metadata\n"
         "devbox_verify_dnf_package_resolution jq\n"
         "devbox_verify_manifest_pinned_ruby_available /dev/null\n"
@@ -372,7 +374,7 @@ def test_container_preflight_avoids_vm_only_actions(repo_root: Path):
     for source in (container, runtime):
         for command in ("systemctl", "limactl", "/dev/kvm", "mount -", "run-vm-ci"):
             assert command not in source
-    assert "FROM fedora:44@" in containerfile
+    assert "FROM fedora:46@" in containerfile
     assert str(CONTAINER_SCRIPT) in containerfile
     assert str(PACKAGE_SCRIPT) in containerfile
     assert "/opt/devbox/fedora-preflight-container.sh" in containerfile
