@@ -206,7 +206,7 @@ credential mounts.
   env UV_PROJECT_ENVIRONMENT="$UV_PROJECT_ENVIRONMENT" \
   uv run --extra test pytest -m recursive
 
-# Fedora 44 package/tool preflight (no KVM required)
+# Fedora 46 package/tool preflight (no KVM required)
 ./scripts/fedora-preflight.sh
 ```
 

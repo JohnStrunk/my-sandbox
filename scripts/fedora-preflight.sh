@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and run the Fedora 44 container preflight.
+# Build and run the Fedora 46 container preflight.
 #
 # Local iterations reuse BuildKit's local layer cache for unchanged
 # Containerfile/RUN layers. CI builds the same image through
@@ -19,7 +19,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/fedora-preflight.sh [--no-build] [--image IMAGE]
 
-Build the Fedora 44 container preflight image and run it, or with --no-build
+Build the Fedora 46 container preflight image and run it, or with --no-build
 run an image that CI already built. Set DOCKER to override the container CLI
 and FEDORA_PREFLIGHT_IMAGE to override the default local image tag.
 EOF

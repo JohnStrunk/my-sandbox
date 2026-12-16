@@ -594,7 +594,7 @@ def test_vm_skill_documents_ruby_runtime_verification(repo_root: Path):
     )
 
     assert "Fedora's version-qualified RPM for the manifest pin" in ruby_guidance
-    assert "currently Ruby 4.0.7 on Fedora 44" in ruby_guidance
+    assert "currently Ruby 4.0.10 on Fedora 44" in ruby_guidance
     assert "`fedora-repos-archive`" in ruby_guidance
     assert (
         "`updates-archive` remains enabled VM-wide with repo cost `10000` "

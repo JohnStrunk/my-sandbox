@@ -621,7 +621,7 @@ def test_ruby_manifest_pins_fedora_44_ruby(repo_root: Path):
     manifest = json.loads((repo_root / "lima" / "tool-versions.json").read_text())
     ruby = manifest["tools"]["ruby"]
 
-    assert ruby["version"] == "4.0.7"
+    assert ruby["version"] == "4.0.10"
     assert ruby["datasource"] == "ruby-version"
     assert ruby["depName"] == "ruby"
     assert ruby["integrity"] == "version-only"

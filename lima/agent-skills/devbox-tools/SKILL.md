@@ -286,7 +286,7 @@ shared repository `AGENTS.md` or README.
 ### Ruby
 
 - Runtime command: `ruby`, provided by Fedora's version-qualified RPM for the
-  manifest pin (currently Ruby 4.0.7 on Fedora 44). This is a Fedora package,
+  manifest pin (currently Ruby 4.0.10 on Fedora 44). This is a Fedora package,
   not an upstream Ruby build. Fedora's `fedora-repos-archive` package provides
   the official `updates-archive` repository for previously stable packages.
 - After installation, `updates-archive` remains enabled VM-wide with repo cost

@@ -121,7 +121,7 @@
       }
     },
     "ruby": {
-      "version": "4.0.7",
+      "version": "4.0.10",
       "datasource": "ruby-version",
       "depName": "ruby",
       "integrity": "version-only",
