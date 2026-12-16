@@ -521,8 +521,18 @@ devbox --delete        # unprotect and remove the VM; do not recreate it
 
 VM-local state (the guest home, VM-local caches, and nested Podman storage)
 lives on the VM disk; scoped host mounts, including the dedicated OpenCode L1
-state directory, persist independently. Provisioning re-runs on every start
-and is idempotent. Third-party package installs and automatic version checks
+state directory, persist independently. Inside the guest,
+`~/.local/share/opentunnel` links to
+`~/.host-config/local/state/devbox-opencode/opentunnel` so the OpenTunnel remote
+identity survives `devbox --stop`, `devbox --recreate`, and
+`devbox --delete`. That subdirectory
+inherits the same host-visibility exposure class as the rest of the dedicated
+mount. Provisioning re-runs on every start
+and is idempotent. VMs created before this change embed the previous
+provisioning at creation time, so they cannot migrate a VM-local identity on
+their own; see the one-time rescue in
+[Recreating the VM](#recreating-the-vm) below.
+Third-party package installs and automatic version checks
 run as the isolated `devbox-toolbuilder` account; it cannot traverse the
 root-owned `~/.host-config` parent or the protected parent of `~/src`. The KB
 alias points into the protected mount tree. Provisioning verifies these
@@ -888,7 +898,32 @@ limactl shell devbox -- opencode service stop
 
 Skip this migration when the VM has no state to preserve. The destination
 `~/.local/state/devbox-opencode` is private to this L1 and persists across
-`devbox --recreate`, `devbox --delete`, and manual recreation.
+`devbox --recreate`, `devbox --delete`, and manual recreation. Provisioning also
+links `~/.local/share/opentunnel` to
+`~/.host-config/local/state/devbox-opencode/opentunnel` so the OpenTunnel remote
+identity survives `devbox --stop`, `devbox --recreate`, and
+`devbox --delete`. That subdirectory
+inherits the same host-visibility exposure class as the rest of the dedicated
+mount. For VMs created after this change, the migration runs at provision
+time and no manual step is needed. VMs created before this change embed the
+previous provisioning at creation time, so a normal start cannot migrate
+anything; run a one-time in-guest rescue before the first
+`devbox --recreate` after upgrading:
+
+```shell
+# From the checkout on the host. Moves the contents of a VM-local
+# ~/.local/share/opentunnel into the persistent mount and re-creates the
+# symlink. Safe to re-run.
+# Stop the OpenCode service first if it is running, like the OpenCode state
+# migration above.
+limactl shell devbox -- opencode service stop
+limactl shell devbox -- bash -s < lima/persist-opentunnel-state.sh
+```
+
+Skip the rescue when the VM never paired remotely, or when the identity is
+already persistent (`limactl shell devbox -- readlink
+~/.local/share/opentunnel` prints the persistent target). Recreating without
+the rescue loses a still-VM-local identity and forces a fresh pairing.
 
 Run `devbox --recreate` from the active checkout to perform the replacement
 with the correct template, protection handling, workdir validation, and
@@ -911,7 +946,7 @@ checkout-relative `knowledge-base/` symlink.
 | `~/.config/opencode` | 9p, RW (virtiofs blocked: #317 gid mapping) | Mounted under `~/.host-config/config/opencode`, linked into guest config |
 | `~/.local/share/opencode` | 9p, RW (virtiofs blocked: #317 gid mapping) | Mounted under `~/.host-config/local/share/opencode`; the L1 service is the single writer, and the host must not write it (convention, not enforced by the mount; manual log removal is the only host write). See "Session-data sharing policy (#287)" and "Miro MCP OAuth credential (#558)" in `mount-policy.md` |
 | Host `~/.local/state/opencode` | 9p, RO | Trusted L1 can read the source; only allowlisted preferences/history are copied. Registrations, locks, temp files, symlinks, and unknown files are not imported |
-| Host `~/.local/state/devbox-opencode` → guest `~/.local/state/opencode` | 9p, RW | Dedicated L1 state, mode `0700`; preserves model favorites, TUI settings/history, and the L1 service registration across recreation without sharing the host's active registration |
+| Host `~/.local/state/devbox-opencode` → guest `~/.local/state/opencode` | 9p, RW | Dedicated L1 state, mode `0700`; preserves model favorites, TUI settings/history, and the L1 service registration across recreation without sharing the host's active registration. Also backs `~/.local/share/opentunnel` via symlink to `~/.host-config/local/state/devbox-opencode/opentunnel` so the OpenTunnel remote identity survives `devbox --stop`, `devbox --recreate`, and `devbox --delete` with the same host-visibility exposure class |
 | `~/.config/gh` | 9p, RW (virtiofs blocked: #317 gid mapping) | Host credentials, protected from package builder |
 | `~/.config/gcloud` | 9p, RW (virtiofs blocked: #317 gid mapping) | gcloud ADC/config, protected from package builder |
 | `~/.config/acli` | 9p, RW (virtiofs blocked: #317 gid mapping) | Atlassian CLI config, protected from package builder |

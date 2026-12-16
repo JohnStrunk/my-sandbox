@@ -268,7 +268,7 @@ require_no_command() {
 
 provisioning_fingerprint() {
   local manifest_sha system_sha user_sha state_seed_sha tool_sha assets_sha guest_user
-  local asset_hashes vm_level_sha
+  local asset_hashes vm_level_sha opentunnel_sha
   local -a sources=(
     "$HERE/devbox-go"
     "$HERE/check_toolchain.py"
@@ -293,6 +293,7 @@ provisioning_fingerprint() {
     | sha256sum | awk '{print $1}')"
   user_sha="$(sha256_file "$HERE/provision-user.sh")"
   state_seed_sha="$(sha256_file "$HERE/seed-opencode-state.py")"
+  opentunnel_sha="$(sha256_file "$HERE/persist-opentunnel-state.sh")"
   tool_sha="$(sha256_file "$HERE/provision-tools.sh")"
   vm_level_sha="$(sha256_file "$HERE/provision-vm-level.sh")"
   asset_hashes=""
@@ -301,9 +302,9 @@ provisioning_fingerprint() {
     asset_hashes+="$(sha256_file "${sources[$index]}")  ${guest_assets[$index]}"$'\n'
   done
   assets_sha="$(printf '%s' "$asset_hashes" | sha256sum | awk '{print $1}')"
-  printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
+  printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
     "$manifest_sha" "$system_sha" "$user_sha" "$state_seed_sha" \
-    "$tool_sha" "$assets_sha" "$vm_level_sha" \
+    "$tool_sha" "$assets_sha" "$vm_level_sha" "$opentunnel_sha" \
     | sha256sum | awk '{print $1}'
 }
 
@@ -318,6 +319,7 @@ warn_stale_provisioning() {
     echo "devbox: Lima VM '$instance' provisioning is stale or cannot be verified." >&2
     echo "       Run 'devbox --stop' and then 'devbox' to apply tool/manifest changes." >&2
     echo "       Use 'devbox --recreate' if template/provisioner changes are not reflected; VM-local state will be lost." >&2
+    echo "       (OpenTunnel: see 'Recreating the VM' in $HERE/README.md for the one-time remote-identity rescue.)" >&2
     echo "       See '$HERE/README.md' for recovery and data-boundary details." >&2
   fi
 }

@@ -728,6 +728,13 @@ probes:
         || fail "OpenCode state does not point to the persistent L1-only mount"
       [[ "$(stat -c %a "$state_target")" == 700 ]] \
         || fail "persistent OpenCode state mount must be mode 0700"
+      opentunnel_link="$HOME/.local/share/opentunnel"
+      opentunnel_target="$state_target/opentunnel"
+      [[ -L "$opentunnel_link" ]] \
+        && [[ "$(readlink "$opentunnel_link")" == "$opentunnel_target" ]] \
+        || fail "OpenTunnel state does not point to the persistent L1 mount"
+      [[ "$(stat -c %a "$opentunnel_target")" == 700 ]] \
+        || fail "persistent OpenTunnel state directory must be mode 0700"
 
       echo "devbox readiness: full toolchain and operator profile are ready"
 message: |
