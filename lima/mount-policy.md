@@ -17,7 +17,7 @@ state. **Neither policy mounts all of `$HOME`.**
 | `~/.config/opencode` | `~/.host-config/config/opencode`, RW | Keep. Contains shared OpenCode configuration, provider authentication, agents, commands, plugins, and settings. | Not mounted. No host provider/config secrets in test VMs. |
 | `~/.local/share/opencode` | `~/.host-config/local/share/opencode`, RW | Keep. Contains the session database and snapshots used for host-visible session history and CodeBurn usage metrics, and it also holds MCP OAuth credentials. The L1 service is the single writer, and the host is read-only at all times (convention, not enforced by the mount). See "Session-data sharing policy (#287)" and "Miro MCP OAuth credential (#558)" below. | Real L1 data is not mounted. Ordinary L2 tests keep data on the VM-local disk; full-provisioning smokes use a disposable temporary source. |
 | `~/.local/state/opencode` | `~/.host-config/local/state/opencode-seed`, RO | Keep only as a one-time import source for existing host preferences/history. The trusted L1 user can read the source, including its service registration; only the explicit preference/history allowlist is copied, so registrations, locks, temp files, symlinks, and unrecognized future files are not imported. | Real L1 state is not mounted; a full-provisioning smoke uses only a disposable temporary seed source. |
-| `~/.local/state/devbox-opencode` | `~/.host-config/local/state/devbox-opencode`, RW, mode `0700` | Keep. This dedicated host-backed directory is the L1's persistent `~/.local/state/opencode` target. It preserves L1 model favorites, TUI settings, prompt history, and its own service registration across VM recreation without sharing the host's default registration. The one-time host seed does not continuously sync back to the host default state directory. | Real L1 state is not mounted. Ordinary L2s keep independent VM-local state; a full-provisioning smoke uses disposable temporary state. The recursive test starts two actual OpenCode services concurrently and checks that both registrations remain stable. |
+| `~/.local/state/devbox-opencode` | `~/.host-config/local/state/devbox-opencode`, RW, mode `0700` | Keep. This dedicated host-backed directory is the L1's persistent `~/.local/state/opencode` target. It preserves L1 model favorites, TUI settings, prompt history, and its own service registration across VM recreation without sharing the host's default registration. The one-time host seed does not continuously sync back to the host default state directory. It also holds the persistent OpenTunnel remote identity in its `opentunnel` subdirectory (linked from `~/.local/share/opentunnel`). | Real L1 state is not mounted. Ordinary L2s keep independent VM-local state; a full-provisioning smoke uses disposable temporary state. The recursive test starts two actual OpenCode services concurrently and checks that both registrations remain stable. |
 | `~/.config/gh` | `~/.host-config/config/gh`, RW | Keep. Authenticated `gh` is the canonical GitHub interface inside the VM. | Not mounted. |
 | `~/.config/gcloud` | `~/.host-config/config/gcloud`, RW | Keep. Required by the installed Google Cloud tooling; includes ADC config. | Not mounted. |
 | `~/.config/acli` | `~/.host-config/config/acli`, RW | Keep. Required by the installed Atlassian CLI. | Not mounted. |
@@ -54,7 +54,8 @@ single L1 instance per host home. `DEVBOX_LIMA_INSTANCE` changes the Lima name,
 not the backing state directory; do not run multiple L1 instances concurrently
 with the same host home. Disposable L2 VMs do not receive the L1's persistent
 state mount; a full-provisioning smoke uses the disposable temporary state
-described above.
+described above. The persistent OpenTunnel identity inside this mount shares
+that single-L1 scope and is never mounted in L2 VMs.
 
 ## OpenCode state lifecycle
 
@@ -82,6 +83,64 @@ directory remains the shared location for OpenCode sessions. The dedicated
 `~/.local/state/devbox-opencode` directory persists across `devbox --recreate`,
 `devbox --delete`, and manual Lima recreation; remove that exact directory only
 when intentionally clearing the L1's persisted OpenCode preferences/history.
+
+## OpenTunnel remote identity persistence (#594)
+
+`opencode pair --remote` stores the OpenTunnel remote identity in
+`~/.local/share/opentunnel`. Previously, that directory lived only on the
+VM-local disk. Running `devbox --recreate` destroyed the identity and orphaned
+the tunnel. The service password persisted in `~/.config/opencode/service.json`,
+so the pairing stayed valid; only the route hostname changed after recreation.
+
+The L1 now stores this identity in
+`~/.host-config/local/state/devbox-opencode/opentunnel` at mode `0700`. The
+dedicated L1-only host mount (`~/.local/state/devbox-opencode` on the host)
+backs that path. Guest `~/.local/share/opentunnel` is a symlink to
+`~/.host-config/local/state/devbox-opencode/opentunnel`. The identity survives
+`devbox --stop`, `devbox --recreate`, and `devbox --delete` because it lives on
+the host-backed directory; provisioning creates the symlink at every start
+when it is missing.
+
+Because the target directory is on the host mount, the host mount owner can
+read its files. Those files include the tunnel token, ECDSA P-256 private key,
+and certificate chain. This is the same host-visibility exposure class as
+existing OpenCode host-visible secrets. The root-owned `.host-config` parent
+and mode `0700` directory still block the isolated package builder and other
+tooling from reading the identity.
+
+Nested L2 VMs never receive the dedicated L1 state mount. Ordinary L2s keep
+VM-local state, and full-provisioning L2 smokes receive only a disposable
+temporary state mount. Provisioning never shares the L1 OpenTunnel identity
+with L2 VMs.
+
+If a VM-local `~/.local/share/opentunnel` directory exists at provision time
+and the persistent target is empty, provisioning moves its contents into
+`~/.host-config/local/state/devbox-opencode/opentunnel`. This one-way migration
+includes `pending.json` for in-flight issuance. Provisioning then removes the
+emptied VM-local directory, creates the symlink at `~/.local/share/opentunnel`,
+and asserts that the link text equals the target. It also creates and asserts
+the symlink the same way when no VM-local directory exists. When the
+persistent target is not empty and a VM-local directory still exists,
+provisioning does not overwrite either side and fails closed instead. When
+`~/.local/share/opentunnel` already points at the target, provisioning changes
+nothing and succeeds.
+
+If `XDG_DATA_HOME` is set in the guest, the OpenTunnel client stores its state
+there instead; the symlink and the migration cover only the default
+`~/.local/share/opentunnel` location.
+
+The migration runs at provision time, inside the guest. VMs created after
+this change embed the new provisioning, so provisioning migrates at every
+start. VMs created before this change embed the previous provisioning at
+creation time, so those VMs cannot migrate anything on a normal start. A
+one-time in-guest rescue (`limactl shell devbox -- bash -s <
+lima/persist-opentunnel-state.sh`, from the checkout on the host; stop the
+OpenCode service first if it is running) must run
+before the first `devbox --recreate`. A recreate deletes the old VM first;
+any VM-local identity that is not migrated or rescued beforehand is lost.
+
+Prior VM recreations already destroyed older VM-local OpenTunnel identities.
+Those older identities cannot be recovered.
 
 ## Miro MCP OAuth credential (#558)
 

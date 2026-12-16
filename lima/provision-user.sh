@@ -180,6 +180,11 @@ chmod 700 "$opencode_state"
 python3 "$DEVBOX_REPO/lima/seed-opencode-state.py" \
   "$opencode_state_seed" "$opencode_state"
 
+# Persist the OpenTunnel remote identity (issued shape or in-flight
+# pending.json) across stop/start and recreate by linking the VM-local
+# directory into the dedicated L1 state mount.
+bash "$DEVBOX_REPO/lima/persist-opentunnel-state.sh"
+
 # Keep ~/.agents guest-local. A symlink left by the minimal bootstrap points
 # into the host mount; remove only that symlink, never its target contents.
 if [[ -L "$HOME/.agents" ]]; then
@@ -198,14 +203,16 @@ mkdir -p \
 system_script_sha256="$(cat /var/lib/devbox-vm/system-provision.sha256)"
 user_script_sha256="$(sha256sum "$0" | awk '{print $1}')"
 state_seed_script_sha256="$(sha256sum "$DEVBOX_REPO/lima/seed-opencode-state.py" | awk '{print $1}')"
+opentunnel_script_sha256="$(sha256sum "$DEVBOX_REPO/lima/persist-opentunnel-state.sh" | awk '{print $1}')"
 manifest_sha256="$(sha256sum "$MANIFEST" | awk '{print $1}')"
 tool_script_sha256="$(cat /var/lib/devbox-vm/tool-provision.sha256)"
 tool_assets_sha256="$(cat /var/lib/devbox-vm/tool-assets.sha256)"
 vm_level_script_sha256="$(cat /var/lib/devbox-vm/vm-level-provision.sha256)"
-fingerprint="$(printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
+fingerprint="$(printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' \
   "$manifest_sha256" "$system_script_sha256" "$user_script_sha256" \
   "$state_seed_script_sha256" \
   "$tool_script_sha256" "$tool_assets_sha256" "$vm_level_script_sha256" \
+  "$opentunnel_script_sha256" \
   | sha256sum | awk '{print $1}')"
 fingerprint_file="$HOME/.local/share/devbox-toolchain/provisioning.fingerprint"
 previous_fingerprint="$(cat "$fingerprint_file" 2>/dev/null || true)"

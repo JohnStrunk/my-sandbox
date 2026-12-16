@@ -141,6 +141,7 @@ def expected_lima_provisioning_fingerprint(
         sha(repo_root / "lima" / "provision-tools.sh"),
         hashlib.sha256(asset_manifest.encode()).hexdigest(),
         sha(repo_root / "lima" / "provision-vm-level.sh"),
+        sha(repo_root / "lima" / "persist-opentunnel-state.sh"),
     )
     return hashlib.sha256(("\n".join(components) + "\n").encode()).hexdigest()
 

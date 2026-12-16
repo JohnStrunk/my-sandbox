@@ -1100,6 +1100,23 @@ def test_user_script_links_exactly_the_mounted_paths(repo_root: Path):
 
 
 @pytest.mark.unit
+def test_provisioning_fingerprint_includes_opentunnel_state_script(repo_root: Path):
+    user_script = _script(repo_root, "provision-user.sh")
+    devbox = (repo_root / "lima" / "devbox").read_text()
+    conftest = (repo_root / "tests" / "conftest.py").read_text()
+
+    # Invoked after the OpenCode state seed, with the digest present in all
+    # three computation sites. The "appended last, same order" property is
+    # pinned by the cross-check in tests/unit/test_devbox_lima.py, which
+    # executes `provisioning_fingerprint()` and compares it against the
+    # conftest mirror.
+    assert 'bash "$DEVBOX_REPO/lima/persist-opentunnel-state.sh"' in user_script
+    assert "opentunnel_script_sha256" in user_script
+    assert "opentunnel_sha" in devbox
+    assert "persist-opentunnel-state.sh" in conftest
+
+
+@pytest.mark.unit
 def test_probe_checks_exactly_the_mounted_paths(repo_root: Path):
     probe = _script(repo_root, "probe-readiness.sh")
 
