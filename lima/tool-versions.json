@@ -112,7 +112,7 @@
       }
     },
     "node": {
-      "version": "24.23.0",
+      "version": "24.24.0",
       "datasource": "node-version",
       "depName": "node",
       "integrity": "version-only",
@@ -272,7 +272,7 @@
       }
     },
     "helm": {
-      "version": "4.3.2",
+      "version": "4.3.3",
       "datasource": "github-releases",
       "depName": "helm/helm",
       "integrity": "version-only",
