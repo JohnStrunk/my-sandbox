@@ -339,7 +339,7 @@
       }
     },
     "kubectl": {
-      "version": "1.37.3",
+      "version": "1.37.4",
       "datasource": "github-releases",
       "depName": "kubernetes/kubernetes",
       "integrity": "version-only",
