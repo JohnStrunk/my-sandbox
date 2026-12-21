@@ -571,7 +571,7 @@
       }
     },
     "ruff": {
-      "version": "0.17.6",
+      "version": "0.17.7",
       "datasource": "pypi",
       "depName": "ruff",
       "integrity": "version-only",
