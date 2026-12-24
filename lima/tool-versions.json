@@ -410,7 +410,7 @@
       }
     },
     "pipenv": {
-      "version": "2026.13.0",
+      "version": "2026.13.1",
       "datasource": "pypi",
       "depName": "pipenv",
       "integrity": "version-only",
