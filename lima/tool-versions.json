@@ -428,21 +428,21 @@
       }
     },
     "ast_grep": {
-      "version": "0.51.3",
+      "version": "0.51.4",
       "datasource": "github-releases",
       "depName": "ast-grep/ast-grep",
       "integrity": "sha256",
       "artifacts": {
         "amd64": {
-          "version": "0.51.3",
-          "sha256": "22803eb0c5bf83164fb7fd76d4721d355ecf0c8466ef47342c1ec7d80897ca47",
+          "version": "0.51.4",
+          "sha256": "d45e3e09868fe7feda84a8d3ea507529c651b5a251e4a39b628a4030180b02e1",
           "depName": "ast-grep/ast-grep-amd64",
           "packageName": "ast-grep/ast-grep",
           "datasource": "github-release-attachments"
         },
         "arm64": {
-          "version": "0.51.3",
-          "sha256": "5b44fd68e78744934b359b07badce347d4197ed50b341d50f1f99d056ecedb08",
+          "version": "0.51.4",
+          "sha256": "f69f77886e2facaf1ef953566f2dc50cbdc8a6ee0f491d77bbb213443fc7113b",
           "depName": "ast-grep/ast-grep-arm64",
           "packageName": "ast-grep/ast-grep",
           "datasource": "github-release-attachments"
