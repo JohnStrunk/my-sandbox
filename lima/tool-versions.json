@@ -410,7 +410,7 @@
       }
     },
     "pipenv": {
-      "version": "2026.13.1",
+      "version": "2026.14.1",
       "datasource": "pypi",
       "depName": "pipenv",
       "integrity": "version-only",
@@ -600,7 +600,7 @@
       }
     },
     "shellcheck": {
-      "version": "0.11.0.1",
+      "version": "0.12.0.1",
       "datasource": "github-tags",
       "depName": "shellcheck-py/shellcheck-py",
       "versioning": "loose",
