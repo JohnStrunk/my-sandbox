@@ -465,7 +465,7 @@
       }
     },
     "semble": {
-      "version": "0.7.3",
+      "version": "0.9.2",
       "datasource": "pypi",
       "depName": "semble",
       "integrity": "version-only",
