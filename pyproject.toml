@@ -10,7 +10,7 @@ dependencies = []
 test = [
     "pytest==9.2.0",
     "pytest-mock==3.17.0",
-    "pytest-xdist==3.8.0",
+    "pytest-xdist==3.9.0",
     "pyyaml==6.0.5",
     "requests==2.34.2",
     "ruff==0.17.7",
