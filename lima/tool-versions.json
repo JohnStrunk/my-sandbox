@@ -140,7 +140,7 @@
       }
     },
     "rustup": {
-      "version": "1.29.3",
+      "version": "1.29.4",
       "datasource": "github-tags",
       "depName": "rust-lang/rustup",
       "integrity": "version-only",
@@ -181,7 +181,7 @@
       }
     },
     "markdownlint_cli2": {
-      "version": "0.24.2",
+      "version": "0.25.0",
       "datasource": "npm",
       "depName": "markdownlint-cli2",
       "integrity": "version-only",
@@ -232,7 +232,7 @@
       }
     },
     "opencode": {
-      "version": "2.5.1",
+      "version": "2.6.7",
       "datasource": "npm",
       "depName": "@opencode/cli",
       "integrity": "version-only",
@@ -339,7 +339,7 @@
       }
     },
     "kubectl": {
-      "version": "1.37.4",
+      "version": "1.38.0",
       "datasource": "github-releases",
       "depName": "kubernetes/kubernetes",
       "integrity": "version-only",
@@ -410,7 +410,7 @@
       }
     },
     "pipenv": {
-      "version": "2026.13.1",
+      "version": "2026.14.5",
       "datasource": "pypi",
       "depName": "pipenv",
       "integrity": "version-only",
@@ -571,7 +571,7 @@
       }
     },
     "ruff": {
-      "version": "0.17.7",
+      "version": "0.17.8",
       "datasource": "pypi",
       "depName": "ruff",
       "integrity": "version-only",
@@ -600,7 +600,7 @@
       }
     },
     "shellcheck": {
-      "version": "0.11.0.1",
+      "version": "0.12.0.1",
       "datasource": "github-tags",
       "depName": "shellcheck-py/shellcheck-py",
       "versioning": "loose",
